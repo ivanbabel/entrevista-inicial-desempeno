@@ -14,11 +14,11 @@ export const CURSO = {
     'Enumerar los requisitos que exige SEDA para validar la entrevista inicial: de tres a ocho objetivos, pesos que suman el 100 % y al menos un KPI completo por objetivo.'
   ],
   instrucciones: [
-    'Pulsa “Empezar la píldora” para iniciar el audio. La píldora nunca suena sola.',
+    'Pulsa “Comenzar” para iniciar el audio. La píldora nunca suena sola.',
     'Puedes moverte libremente por los capítulos desde el menú del reproductor.',
     'Los subtítulos están activados. Puedes cambiar su tamaño y fondo en Ajustes, y leer la transcripción completa, con descripciones de lo que se ve, en cualquier momento.',
     'En tres momentos la escena se detiene para que decidas antes de ver la respuesta de los personajes.',
-    'Todo se puede manejar con el teclado. Los atajos están en el botón de accesibilidad de la portada y en el reproductor.'
+    'Todo se puede manejar con el teclado. Los atajos están en el botón “Atajos de teclado” del reproductor.'
   ]
 };
 
@@ -367,6 +367,8 @@ export const SEGMENTOS = [
     descripciones: { 's8-01': 'Aparece una lista de siete requisitos con casillas de verificación. Al marcar cada una se explica para qué sirve.' },
     lista: {
       titulo: 'Antes de validar la entrevista inicial en SEDA',
+      instruccion: 'Marca cada requisito a medida que lo compruebes: verás para qué sirve. Para continuar, tienes que marcarlos todos.',
+      listo: 'Todo comprobado. Ya puedes continuar.',
       items: [
         { req: 'La ficha tiene entre 3 y 8 objetivos dados de alta.', para: 'SEDA no permite marcar la entrevista inicial con menos de 3 ni con más de 8 objetivos.' },
         { req: 'Los pesos de los objetivos suman exactamente el 100 %.', para: 'Es una condición para validar: el sistema comprueba que la suma sea igual a 100.' },

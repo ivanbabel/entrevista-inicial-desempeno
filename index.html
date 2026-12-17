@@ -2,7 +2,6 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>La entrevista inicial de desempeño · Junta de Andalucía</title>
 <link rel="stylesheet" href="css/tokens.css">
@@ -24,6 +23,9 @@
   <!-- PORTADA -->
   <section id="pantalla-portada" class="contenedor portada" aria-labelledby="h1-portada"></section>
 
+  <!-- OBJETIVOS (slide tras la portada) -->
+  <section id="pantalla-objetivos" class="contenedor" aria-labelledby="h1-objetivos" hidden></section>
+
   <!-- REPRODUCTOR -->
   <section id="pantalla-player" class="player" aria-labelledby="h1-seg" hidden>
     <div class="player__cab">
@@ -34,14 +36,15 @@
       <div class="pantalla">
         <div class="escenario" id="escenario"></div>
         <div class="subtitulos" id="subtitulos" aria-hidden="true" data-tam="m" data-fondo="semi"></div>
+        <!-- Fin de capítulo: tarjeta sobre la escena, arriba a la derecha (sin desplazar la página) -->
+        <div class="fin-cap" id="fin-cap" hidden>
+          <p id="fin-cap-txt"></p>
+          <button type="button" class="btn" id="btn-sig"></button>
+        </div>
       </div>
       <div class="controles" id="controles"></div>
     </div>
     <audio id="audio" preload="auto"></audio>
-    <div class="fin-cap" id="fin-cap" hidden>
-      <p id="fin-cap-txt"></p>
-      <button type="button" class="btn" id="btn-sig"></button>
-    </div>
   </section>
 
   <!-- FINAL -->

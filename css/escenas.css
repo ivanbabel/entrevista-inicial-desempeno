@@ -125,7 +125,9 @@
 .lista ul { list-style: none; margin: 0; padding: 0; }
 .lista li { border-bottom: 1px solid var(--color-borde); }
 .lista__para { margin: 0 0 8px 40px; padding: .5rem .8rem; background: var(--color-ok-fondo); border-radius: 8px; font-size: 1rem; }
+.lista__instr { margin: 0 0 .6rem; padding: .55rem .8rem; background: var(--color-ok-fondo); border-radius: 8px; font-size: 1rem; color: var(--color-primario-oscuro); }
 .lista__cont { font-weight: 700; color: var(--color-primario-oscuro); margin: .8rem 0 0; }
+.lista__cont--ok { color: var(--color-fondo); background: var(--color-primario); border-radius: 999px; padding: .3rem .9rem; display: inline-block; }
 
 .chip[data-tipo="info"] { border-color: var(--color-primario); color: var(--color-primario-oscuro); background: var(--color-fondo); }
 .obj-card[data-estado="rechazada"] .obj-card__e, .obj-card[data-estado="ok"] .obj-card__e { color: inherit; }

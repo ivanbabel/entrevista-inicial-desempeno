@@ -1,3 +1,5 @@
+/* Sin la franja de cabecera: el reproductor aprovecha toda la ventana (2026-12-17) */
+body[data-pantalla="player"] .cabecera { display: none; }
 .player { max-width: 1360px; margin: 0 auto; padding: 12px 16px 16px; }
 .player__cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 8px; }
 .player__cab h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.6rem); }
@@ -48,8 +50,20 @@
 .ctl--play:hover { background: var(--color-primario-oscuro); }
 .ctl .txt { white-space: nowrap; }
 
-.fin-cap { margin-top: 12px; background: var(--color-fondo); border: 2px solid var(--color-primario); border-radius: var(--radio); padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-.fin-cap p { margin: 0; font-weight: 700; color: var(--color-primario-oscuro); }
+/* Fin de capítulo: tarjeta integrada en el reproductor, arriba a la derecha de la escena (2026-12-17) */
+.fin-cap { position: absolute; top: 14px; right: 14px; z-index: 8; max-width: min(460px, calc(100% - 28px)); background: rgba(255, 255, 255, .97);
+  border-radius: 14px; padding: 12px 14px 14px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; animation: fin-cap-entra .25s ease-out; }
+.fin-cap[hidden] { display: none; }
+.fin-cap p { margin: 0; font-weight: 700; font-size: .95rem; color: var(--color-primario-oscuro); }
+.fin-cap .btn { text-align: left; animation: fin-cap-respira 2.4s ease-in-out .6s infinite; }
+.fin-cap .btn svg.fin-cap__flecha { width: 1.25em; height: 1.25em; fill: none; animation: fin-cap-flecha 1.2s ease-in-out .6s infinite; }
+.fin-cap .btn:hover, .fin-cap .btn:focus-visible { animation-play-state: paused; }
+/* Sutil: el botón «respira» (escala 1 → 1,03) y la flecha se desplaza hacia la derecha */
+@keyframes fin-cap-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes fin-cap-flecha { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+@keyframes fin-cap-entra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fin-cap, .fin-cap .btn, .fin-cap .btn svg.fin-cap__flecha { animation: none; } }
+html[data-rm="1"] .fin-cap, html[data-rm="1"] .fin-cap .btn, html[data-rm="1"] .fin-cap .btn svg.fin-cap__flecha { animation: none; }
 
 /* Móvil vertical: escenario arriba, subtítulos debajo, controles en barra inferior */
 @media (max-width: 599px) {
@@ -73,7 +87,7 @@
   .controles { background: rgba(255, 255, 255, .94); }
   .controles { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; transition: opacity .2s; }
   .reproductor.oculta-controles:not(:focus-within) .controles { opacity: 0; pointer-events: none; }
-  .fin-cap { position: fixed; left: 8px; right: 8px; top: 8px; z-index: 10; margin: 0; }
+  .fin-cap { top: 8px; right: 8px; }
 }
 
 /* Diálogo de decisión */

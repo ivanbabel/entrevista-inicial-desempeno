@@ -34,7 +34,8 @@ function evaluarFinalizacion() { if (completado()) { lms.completar(); lms.confir
 
 // ---------- Pantallas ----------
 function mostrar(id) {
-  for (const p of ['portada', 'player', 'final']) $('#pantalla-' + p).hidden = p !== id;
+  for (const p of ['portada', 'objetivos', 'player', 'final']) $('#pantalla-' + p).hidden = p !== id;
+  document.body.dataset.pantalla = id;   // la portada ocupa toda la ventana, sin la franja de cabecera
 }
 
 // Portada «cartel de cine» (opción A, 2026-12-14). Accesibilidad: un solo h1; el texto va siempre sobre el velo
@@ -44,10 +45,6 @@ const ICO = {
   caps: '<path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   voz: '<rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   cc: '<rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 10.5a2 2 0 1 0 0 3M16 10.5a2 2 0 1 0 0 3" fill="none" stroke="currentColor" stroke-width="2"/>',
-  esc: '<circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c1-3 3-4 5-4s4 1 5 4M11 19c1-3 3-4 5-4s4 1 5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-  dec: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 7.6a2.1 2.1 0 1 1 3 1.9c-.6.3-1 .8-1 1.4v.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="13.4" r="1.1" fill="currentColor"/>',
-  seda: '<rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 8h18M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-  acc: '<circle cx="12" cy="4.6" r="2" fill="currentColor"/><path d="M5 8.2l7 1.6 7-1.6M12 9.8v4.7M12 14.5l-3.4 6M12 14.5l3.4 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[k]}</svg>`;
 
@@ -58,8 +55,8 @@ function pintarPortada() {
     <div class="pc__hero">
       <div class="pc__escena mini">${planoHTML()}</div>
       <div class="pc__velo" aria-hidden="true"></div>
+      <img class="pc__logo" src="media/img/logo-junta-andalucia.png" alt="Junta de Andalucía">
       <div class="pc__txt">
-        <p class="pc__pre">${CURSO.etiqueta} · Evaluación del desempeño</p>
         <h1 id="h1-portada">${CURSO.titulo}</h1>
         <p class="pc__sub">${CURSO.subtitulo}</p>
         <ul class="pc__meta" aria-label="Datos de la píldora">
@@ -67,29 +64,31 @@ function pintarPortada() {
         </ul>
         <div class="pc__acc">
           <button type="button" class="pc__cta" id="btn-empezar"><span class="pc__play" aria-hidden="true">${svg('play')}</span>Empezar la píldora</button>
-          <button type="button" class="pc__sec" id="btn-info" aria-expanded="false" aria-controls="pc-info">Objetivos formativos</button>
         </div>
       </div>
-      <button type="button" class="pc__acc11y" id="btn-atajos"><span class="pc__acc11y-ico">${ico('acc')}</span>Consulta accesibilidad</button>
+    </div>`;
+  $('#btn-empezar').addEventListener('click', verObjetivos);
+}
+
+// Objetivos formativos: slide propio entre la portada y el reproductor (corrección del 2026-12-17)
+function pintarObjetivos() {
+  $('#pantalla-objetivos').innerHTML = `<div class="objetivos">
+    <h1 id="h1-objetivos">Objetivos formativos</h1>
+    <p class="objetivos__lead">Al terminar esta píldora serás capaz de:</p>
+    <ol class="objetivos__lista">${CURSO.objetivos.map(o => `<li>${o}</li>`).join('')}</ol>
+    <h2>Cómo usar esta píldora</h2>
+    <ul class="objetivos__uso">${CURSO.instrucciones.map(o => `<li>${o}</li>`).join('')}</ul>
+    <div class="acciones objetivos__acciones">
+      <button type="button" class="btn btn--sec" id="btn-volver-portada">Volver a la portada</button>
+      <button type="button" class="btn" id="btn-comenzar">${svg('play')}Comenzar</button>
     </div>
-    <ul class="pc__pie" aria-label="Qué vas a encontrar">
-      <li>${ico('esc')}<span><b>Una conversación real</b>Guadalupe y Gonzaga acuerdan sus objetivos en la entrevista inicial.</span></li>
-      <li>${ico('dec')}<span><b>Tú decides</b>La escena se detiene en tres momentos para que valores cada objetivo.</span></li>
-      <li>${ico('seda')}<span><b>SEDA paso a paso</b>Cómo se registran objetivos y KPI antes de validar.</span></li>
-    </ul>
-    <section class="pc__info" id="pc-info" hidden aria-label="Objetivos formativos y uso de la píldora">
-      <div class="pc__cols">
-        <div><h2 id="h2-info" tabindex="-1">Objetivos formativos</h2><ol>${CURSO.objetivos.map(o => `<li>${o}</li>`).join('')}</ol></div>
-        <div><h2>Cómo usar esta píldora</h2><ul>${CURSO.instrucciones.map(o => `<li>${o}</li>`).join('')}</ul></div>
-      </div>
-    </section>`;
-  $('#btn-empezar').addEventListener('click', empezar);
-  $('#btn-atajos').addEventListener('click', () => $('#dlg-atajos').showModal());
-  $('#btn-info').addEventListener('click', e => {
-    const info = $('#pc-info'), abrir = info.hidden;
-    info.hidden = !abrir; e.currentTarget.setAttribute('aria-expanded', String(abrir));
-    if (abrir) { info.scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#h2-info').focus({ preventScroll: true }); }
-  });
+  </div>`;
+  $('#btn-comenzar').addEventListener('click', empezar);
+  $('#btn-volver-portada').addEventListener('click', () => { mostrar('portada'); $('#btn-empezar').focus(); });
+}
+function verObjetivos() {
+  mostrar('objetivos'); window.scrollTo(0, 0);
+  enfocarTitulo($('#h1-objetivos'), 'Objetivos formativos de la píldora.');
 }
 
 function empezar() {
@@ -155,7 +154,7 @@ window.addEventListener('resize', ajustarReproductor);
 
 async function irASegmento(i, { reproducir = false, t = 0 } = {}) {
   segActual = i; const seg = SEGMENTOS[i];
-  mostrar('player'); $('#fin-cap').hidden = true;
+  mostrar('player'); $('#fin-cap').hidden = true; esperaLista = null;
   $('#cap-n').textContent = `Capítulo ${i + 1} de ${SEGMENTOS.length}`; $('#h1-seg').textContent = seg.titulo; ajustarReproductor();
   await player.cargar(seg); ultimoSeg = -1; marcarDecisiones();
   if (t > 0) await player.buscar(t);
@@ -164,16 +163,38 @@ async function irASegmento(i, { reproducir = false, t = 0 } = {}) {
   if (reproducir) await player.reproducir();
 }
 
+// Capítulo de lista: no se da por completado hasta marcar todos los requisitos
+let esperaLista = null;
+function estadoLista() {
+  const c = [...document.querySelectorAll('#escenario .lista input[type=checkbox]')];
+  return { n: c.filter(x => x.checked).length, t: c.length };
+}
+function textoEsperaLista(n, t) { return `Para continuar, marca todos los requisitos de la lista (${n} de ${t}).`; }
+
 function finSegmento(seg) {
   if (!$('#fin-cap').hidden) return;   // ya anunciado (fin de la última parte por dos vías)
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (seg.tipo === 'lista') {
+    const { n, t } = estadoLista();
+    if (n < t) {
+      esperaLista = seg; $('#fin-cap').hidden = false; $('#btn-sig').hidden = true;
+      $('#fin-cap-txt').textContent = textoEsperaLista(n, t); anunciar(textoEsperaLista(n, t)); return;
+    }
+  }
+  completarSegmento(seg);
+}
+function completarSegmento(seg) {
+  esperaLista = null;
   if (!est.c.includes(seg.id)) est.c.push(seg.id);
   const hay = segActual + 1 < SEGMENTOS.length;
-  $('#fin-cap').hidden = false;
+  $('#fin-cap').hidden = false; $('#btn-sig').hidden = false;
   $('#fin-cap-txt').textContent = 'Capítulo completado.';
-  const b = $('#btn-sig'); b.textContent = hay ? `Siguiente: ${SEGMENTOS[segActual + 1].titulo}` : 'Ir al resumen final';
+  const b = $('#btn-sig'), etq = hay ? `Siguiente: ${SEGMENTOS[segActual + 1].titulo}` : 'Ir al resumen final';
+  // Texto + flecha animada (invita a pulsar sin halos de color, C136)
+  b.innerHTML = '<span></span><svg class="fin-cap__flecha" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  b.firstChild.textContent = etq;
   b.onclick = () => hay ? irASegmento(segActual + 1, { reproducir: true }) : irAFinal();
-  anunciar('Capítulo completado. ' + b.textContent + ' disponible.'); guardar(); evaluarFinalizacion(); lms.confirmar();
+  anunciar('Capítulo completado. ' + etq + ' disponible.'); guardar(); evaluarFinalizacion(); lms.confirmar();
 }
 
 function irAFinal() {
@@ -181,27 +202,46 @@ function irAFinal() {
   mostrar('final');
   const ok = completado();
   const curso = FINAL.curso.url ? `<a href="${FINAL.curso.url}" target="_blank" rel="noopener">${FINAL.curso.texto}</a>` : `<strong>${FINAL.curso.texto}</strong>`;
-  const check = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // Pantalla final (2026-12-17): trofeo verde animado, ideas clave en tarjetas y «Repasar capítulos» en ventana
   $('#pantalla-final').innerHTML = `<div class="final">
-    <div class="final__sello ${ok ? '' : 'final__sello--pend'}" aria-hidden="true">${ok ? check : '!'}</div>
-    <h1 id="h1-final">${ok ? '¡Enhorabuena!' : FINAL.titulo}</h1>
-    <p class="final__lead">${ok ? `Has completado “${CURSO.titulo}”.` : FINAL.pendiente}</p>
-    <div class="final__ilus"><div class="mini">${planoHTML()}</div></div>
-    <section class="final__ideas" aria-labelledby="h2-ideas"><h2 id="h2-ideas">Ideas clave</h2><ol>${FINAL.ideas.map(x => `<li>${x}</li>`).join('')}</ol></section>
-    <p class="final__mas">Para profundizar: ${curso}</p>
-    <details><summary>Repasar capítulos</summary><ul class="chapters">${SEGMENTOS.map((s, i) => `<li><button type="button" class="btn btn--sec" data-cap="${i}">${i + 1}. ${s.titulo}</button></li>`).join('')}</ul></details>
+    <div class="final__cab">
+      <div class="final__trofeo" aria-hidden="true">${TROFEO}</div>
+      <div><h1 id="h1-final">${ok ? '¡Enhorabuena!' : FINAL.titulo}</h1>
+      <p class="final__lead">${ok ? `Has completado “${CURSO.titulo}”.` : FINAL.pendiente}</p></div>
+    </div>
+    <section class="final__ideas" aria-labelledby="h2-ideas"><h2 id="h2-ideas">Ideas clave</h2>
+      <ol class="final__tarjetas">${FINAL.ideas.map(x => `<li>${x}</li>`).join('')}</ol></section>
+    <div class="final__pie">
+      <p class="final__mas">Para profundizar: ${curso}</p>
+      <button type="button" class="btn btn--sec" id="btn-repasar" aria-haspopup="dialog">${svg('menu')}Repasar capítulos</button>
+    </div>
   </div>`;
-  $('#pantalla-final').querySelectorAll('[data-cap]').forEach(b => b.addEventListener('click', () => irASegmento(+b.dataset.cap, { reproducir: true })));
+  $('#btn-repasar').addEventListener('click', abrirMenu);
   enfocarTitulo($('#h1-final'), 'Pantalla final. ' + (ok ? FINAL.completado : FINAL.pendiente));
   evaluarFinalizacion();
 }
 
+// Trofeo de la pantalla final: copa verde con un brillo que la recorre y destellos (animado en css/base.css)
+const TROFEO = `<svg viewBox="0 0 120 120" focusable="false">
+  <g class="tr-destellos"><path class="tr-d1" d="M18 30l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path class="tr-d2" d="M100 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="tr-d3" d="M104 64l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><path class="tr-d4" d="M14 74l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4z"/></g>
+  <path class="tr-asa" d="M38 30H27a11 11 0 0 0 11 20M82 30h11a11 11 0 0 1-11 20" fill="none" stroke-width="7" stroke-linecap="round"/>
+  <clipPath id="tr-clip"><path d="M36 20h48v28a24 24 0 0 1-48 0z"/></clipPath>
+  <path class="tr-cuerpo" d="M36 20h48v28a24 24 0 0 1-48 0z"/>
+  <g clip-path="url(#tr-clip)"><rect class="tr-brillo" x="20" y="10" width="12" height="80"/></g>
+  <path class="tr-estrella" d="M60 30l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9L60 48l-7.1 3.8 1.4-7.9-5.7-5.6 7.9-1.1z"/>
+  <rect class="tr-osc" x="55" y="71" width="10" height="12" rx="2"/>
+  <rect class="tr-cuerpo" x="44" y="82" width="32" height="8" rx="3"/>
+  <rect class="tr-osc" x="38" y="90" width="44" height="11" rx="3.5"/>
+</svg>`;
+
 // ---------- Diálogos ----------
 function abrirMenu() {
+  const enFinal = !$('#pantalla-final').hidden;
   const ul = $('#lista-capitulos');
-  ul.innerHTML = SEGMENTOS.map((s, i) => `<li><button type="button" class="btn ${i === segActual ? '' : 'btn--sec'}" data-i="${i}" ${i === segActual ? 'aria-current="true"' : ''}>${i + 1}. ${s.titulo}${est.c.includes(s.id) ? ' (completado)' : ''}</button></li>`).join('');
+  const actual = enFinal ? -1 : segActual;   // en la pantalla final no hay capítulo en curso
+  ul.innerHTML = SEGMENTOS.map((s, i) => `<li><button type="button" class="btn ${i === actual ? '' : 'btn--sec'}" data-i="${i}" ${i === actual ? 'aria-current="true"' : ''}>${i + 1}. ${s.titulo}${est.c.includes(s.id) ? ' (completado)' : ''}</button></li>`).join('');
   // Con todos los capítulos vistos o leídos, el resumen final queda accesible desde el menú
-  if (SEGMENTOS.every(s => est.c.includes(s.id) || est.t.includes(s.id))) ul.insertAdjacentHTML('beforeend', '<li><button type="button" class="btn" data-final>Ir al resumen final</button></li>');
+  if (!enFinal && SEGMENTOS.every(s => est.c.includes(s.id) || est.t.includes(s.id))) ul.insertAdjacentHTML('beforeend', '<li><button type="button" class="btn" data-final>Ir al resumen final</button></li>');
   ul.querySelectorAll('button[data-i]').forEach(b => b.addEventListener('click', () => { $('#dlg-menu').close(); irASegmento(+b.dataset.i, { reproducir: true }); }));
   ul.querySelector('[data-final]')?.addEventListener('click', () => { $('#dlg-menu').close(); irAFinal(); });
   abrirSobreVideo($('#dlg-menu'));
@@ -294,7 +334,7 @@ function iniciar() {
       guardar(); evaluarFinalizacion(); lms.confirmar();
     }
   });
-  pintarPortada(); pintarControles();
+  pintarPortada(); pintarObjetivos(); pintarControles();
   player = new Player({
     audio: $('#audio'), escenario: $('#escenario'), subs: $('#subtitulos'),
     decisionRespondida: id => !!est.d[id],
@@ -303,6 +343,12 @@ function iniciar() {
     alCambio: solo => actualizarUI(solo === true)
   });
   enlazarControles(); enlazarAjustes(); aplicarPrefs();
+  $('#escenario').addEventListener('lista-progreso', e => {
+    if (!esperaLista) return;
+    const { n, total } = e.detail;
+    if (n < total) $('#fin-cap-txt').textContent = textoEsperaLista(n, total);
+    else completarSegmento(esperaLista);
+  });
   $('#btn-continuar').addEventListener('click', () => {
     $('#dlg-reanudar').close();
     const i = Math.max(0, SEGMENTOS.findIndex(s => s.id === est.loc));
@@ -314,6 +360,6 @@ function iniciar() {
   mostrar('portada'); $('#h1-portada').setAttribute('tabindex', '-1');
   setInterval(() => { if (player.reproduciendo) guardar(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { player.pausar(); guardar(); lms.confirmar(); } });
-  window.__app = { get est() { return est; }, player, lms, ir: irASegmento };   // depuración en desarrollo
+  window.__app = { get est() { return est; }, player, lms, ir: irASegmento, final: irAFinal };   // depuración en desarrollo
 }
 iniciar();
