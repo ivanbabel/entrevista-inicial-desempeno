@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La entrevista inicial de desempeño · Junta de Andalucía</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/player.css">
+<link rel="stylesheet" href="css/escenas.css">
+<link rel="stylesheet" href="css/seda.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div id="anuncios" class="solo-lectores" role="status" aria-live="polite"></div>
+
+<header class="cabecera">
+  <img src="media/img/logo-junta-blanco.svg" alt="Junta de Andalucía">
+  <p>Evaluación del desempeño</p>
+</header>
+
+<main id="contenido" tabindex="-1">
+  <!-- PORTADA -->
+  <section id="pantalla-portada" class="contenedor portada" aria-labelledby="h1-portada"></section>
+
+  <!-- REPRODUCTOR -->
+  <section id="pantalla-player" class="player" aria-labelledby="h1-seg" hidden>
+    <div class="player__cab">
+      <p class="player__cap" id="cap-n"></p>
+      <h1 id="h1-seg"></h1>
+    </div>
+    <div class="reproductor" id="reproductor" role="group" aria-label="Reproductor de la píldora">
+      <div class="pantalla">
+        <div class="escenario" id="escenario"></div>
+        <div class="subtitulos" id="subtitulos" aria-hidden="true" data-tam="m" data-fondo="semi"></div>
+      </div>
+      <div class="controles" id="controles"></div>
+    </div>
+    <audio id="audio" preload="auto"></audio>
+    <div class="fin-cap" id="fin-cap" hidden>
+      <p id="fin-cap-txt"></p>
+      <button type="button" class="btn" id="btn-sig"></button>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="pantalla-final" class="contenedor" aria-labelledby="h1-final" hidden></section>
+</main>
+
+<!-- DIÁLOGOS -->
+<dialog id="dlg-atajos" aria-labelledby="t-atajos">
+  <div class="dlg__cab"><h2 id="t-atajos">Accesibilidad y atajos de teclado</h2><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+  <div class="dlg__cuerpo">
+    <ul class="ayudas">
+      <li><b>Subtítulos</b> activados por defecto; tamaño y fondo en “Ajustes”.</li>
+      <li><b>Transcripción</b> completa, con la descripción de lo que se ve.</li>
+      <li><b>Reducir animaciones</b> y velocidad de la voz, en “Ajustes”.</li>
+      <li>Todo se maneja con el <b>teclado</b>:</li>
+    </ul>
+    <p>Los atajos solo funcionan con el foco dentro del reproductor.</p>
+    <table><thead><tr><th scope="col">Tecla</th><th scope="col">Acción</th></tr></thead><tbody id="tabla-atajos"></tbody></table>
+  </div>
+</dialog>
+
+<dialog id="dlg-menu" aria-labelledby="t-menu">
+  <div class="dlg__cab"><h2 id="t-menu">Capítulos</h2><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+  <div class="dlg__cuerpo"><ul class="chapters" id="lista-capitulos"></ul></div>
+</dialog>
+
+<dialog id="dlg-transcripcion" aria-labelledby="t-trans">
+  <div class="dlg__cab"><h2 id="t-trans">Transcripción</h2><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+  <div class="dlg__cuerpo transcripcion" id="cuerpo-trans"></div>
+</dialog>
+
+<dialog id="dlg-ajustes" aria-labelledby="t-ajustes">
+  <div class="dlg__cab"><h2 id="t-ajustes">Ajustes</h2><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+  <div class="dlg__cuerpo">
+    <fieldset><legend>Tamaño de los subtítulos</legend>
+      <label class="opcion"><input type="radio" name="ss" value="s"> <span>Pequeño</span></label>
+      <label class="opcion"><input type="radio" name="ss" value="m"> <span>Mediano</span></label>
+      <label class="opcion"><input type="radio" name="ss" value="l"> <span>Grande</span></label>
+    </fieldset>
+    <fieldset><legend>Fondo de los subtítulos</legend>
+      <label class="opcion"><input type="radio" name="sf" value="opaco"> <span>Oscuro casi opaco</span></label>
+      <label class="opcion"><input type="radio" name="sf" value="semi"> <span>Oscuro semitransparente (recomendado)</span></label>
+      <label class="opcion"><input type="radio" name="sf" value="ninguno"> <span>Sin fondo</span></label>
+    </fieldset>
+    <fieldset><legend>Velocidad de reproducción</legend>
+      <label class="opcion"><input type="radio" name="vel" value="0.75"> <span>0,75×</span></label>
+      <label class="opcion"><input type="radio" name="vel" value="1"> <span>1× (normal)</span></label>
+      <label class="opcion"><input type="radio" name="vel" value="1.25"> <span>1,25×</span></label>
+      <label class="opcion"><input type="radio" name="vel" value="1.5"> <span>1,5×</span></label>
+    </fieldset>
+    <label class="opcion"><input type="checkbox" id="chk-rm"> <span>Reducir animaciones</span></label>
+  </div>
+</dialog>
+
+<dialog id="dlg-reanudar" aria-labelledby="t-reanudar" data-obligatorio>
+  <div class="dlg__cab"><h2 id="t-reanudar">Hola de nuevo</h2></div>
+  <div class="dlg__cuerpo">
+    <p>¿Quieres continuar donde lo dejaste?</p>
+    <div class="acciones">
+      <button type="button" class="btn" id="btn-continuar">Continuar donde lo dejé</button>
+      <button type="button" class="btn btn--sec" id="btn-reiniciar">Empezar de nuevo</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-decision" class="dlg-dec" aria-labelledby="t-dec" data-obligatorio>
+  <form method="dialog" novalidate>
+    <div class="dlg__cab"><h2 id="t-dec">Punto de decisión</h2></div>
+    <div class="dlg__cuerpo">
+      <div data-dec-cuerpo></div>
+      <div id="dec-fb" data-dec-fb class="dec__fb" aria-live="polite"></div>
+      <button type="submit" class="btn" data-dec-comprobar>Comprobar</button>
+      <button type="button" class="btn" data-dec-seguir hidden></button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/scorm.global.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+Créditos y licencias de los recursos de esta píldora
+=====================================================
+
+Retratos de los personajes: estilo «Notionists» de Zoish, en la remezcla de DiceBear
+(https://www.dicebear.com). Licencia CC0 1.0 (dominio público):
+https://creativecommons.org/publicdomain/zero/1.0/
+Generados en local con @dicebear/core (MIT, (c) Florian Körner) y @dicebear/styles; no se usa ningún servicio en línea.
+
+Tipografías: Source Sans Pro (Adobe) y Montserrat (The Montserrat Project Authors), SIL Open Font License 1.1
+(texto completo en fonts/OFL.txt).
+
+Runtime SCORM: @studiolxd/scorm (ver vendor/scorm.global.js).
+
+Locución: voces sintéticas generadas en local con Piper (rhasspy/piper-voices):
+- es_ES-davefx-medium (narración): datos de entrenamiento CC0.
+- es_ES-sharvard-medium (Guadalupe y Gonzaga): entrenada con el corpus “Sharvard” de la Universidad de Edimburgo
+  (https://datashare.ed.ac.uk/handle/10283/574), licencia CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/).
+
+Efectos de sonido: sintetizados en el navegador con Web Audio; sin ficheros externos.
+
+Fondos, mobiliario, relleno de color de la ropa e iconos: dibujo propio.

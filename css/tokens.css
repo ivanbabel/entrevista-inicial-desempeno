@@ -1,0 +1,41 @@
+/* Único lugar donde se definen colores. Origen: docs/tokens-identidad.md (exportación Rise). */
+:root {
+  --color-primario: #007932;
+  --color-primario-oscuro: #0b4c1a;
+  --color-secundario: #368f3f;           /* solo decorativo / componentes grandes (4,07:1) */
+  --color-texto: #2e2925;
+  --color-texto-suave: #5a534d;
+  --color-fondo: #ffffff;
+  --color-superficie: #f7f7f7;
+  --color-borde: #eeeeee;
+  --color-borde-fuerte: #6b6b6b;          /* componentes de UI: >= 3:1 */
+  --color-primario-claro: #c9e0cf;        /* verde claro de las tablas de SEDA */
+  --color-aviso: #8a4b00;
+  --color-aviso-fondo: #fff4e5;
+  --color-ok-fondo: #e6f2ea;
+  --color-foco: #0b4c1a;
+  --color-foco-inv: #ffffff;
+  --color-sub-texto: #ffffff;
+  --color-sub-fondo-opaco: #000000;
+  --color-sub-fondo-semi: rgba(0, 0, 0, .78);
+  --color-velo: rgba(247, 247, 247, .92);
+
+  /* Ilustración (decorativa) */
+  --ilus-pared: #f7f7f7;
+  --ilus-suelo: #c9e0cf;
+  --ilus-mesa: #2e2925;
+  --ilus-madera: #e8d9c5;
+  --ilus-piel-g: #e0b894;
+  --ilus-piel-x: #c68e68;
+  --ilus-pelo-g: #6b5b4e;
+  --ilus-pelo-x: #2e2925;
+  --ilus-ropa-g: #007932;
+  --ilus-ropa-x: #0b4c1a;
+  --ilus-papel: #ffffff;
+  --ilus-pantalla: #c9e0cf;
+
+  --fuente-base: "SourceSansPro", "Segoe UI", Arial, sans-serif;
+  --fuente-titulos: "Montserrat", "SourceSansPro", "Segoe UI", Arial, sans-serif;
+  --radio: 10px;
+  --objetivo-tactil: 44px;
+}
