@@ -12,10 +12,11 @@ const KPI1 = {
   formula: '(Fichas pendientes al inicio − fichas pendientes al final) ÷ fichas pendientes al inicio × 100. Se excluyen las fichas a la espera de datos de otros órganos.',
   fuente: 'Registro de fichas de seguimiento del Plan Andaluz de Acción por el Clima'
 };
-const OBJ = [
-  { den: 'Reducción de fichas pendientes', des: 'Reducir un 25 % las fichas de seguimiento pendientes al inicio del período.', cat: 'Eficiencia y eficacia en la gestión', peso: '40' },
-  { den: 'Informes de seguimiento en plazo', des: 'Elaborar y entregar en plazo los informes de seguimiento de las medidas asignadas.', cat: 'Calidad del servicio', peso: '30' },
-  { den: 'Detección temprana de desviaciones', des: 'Revisiones periódicas y documentadas de alertas sobre las medidas asignadas.', cat: 'Innovación y mejora', peso: '30' }
+const OBJ = [   // v2: los cuatro objetivos con la redacción literal de la locución (C-04 a C-07, C-15); pesos ficticios
+  { den: 'Reducción de fichas pendientes', des: 'Reducir un 25 % el número de fichas de seguimiento de las medidas del Plan Andaluz de Acción por el Clima que estén pendientes de revisión y actualización al inicio del periodo.', cat: 'Eficiencia y eficacia en la gestión', peso: '25' },
+  { den: 'Informes de seguimiento en plazo', des: 'Entregar en plazo los informes de seguimiento de las medidas asignadas, poniendo de manifiesto las desviaciones relevantes.', cat: 'Calidad del servicio', peso: '25' },
+  { den: 'Detección temprana de desviaciones', des: 'Mejorar la detección temprana de desviaciones mediante revisiones periódicas y documentadas de alertas sobre las medidas asignadas, para poder plantear las actuaciones que correspondan.', cat: 'Innovación y mejora', peso: '25' },
+  { den: 'Reclamación de la información pendiente', des: 'Detectar las faltas de información y reclamar en el 100 % de las veces su subsanación a los órganos competentes.', cat: 'Eficiencia y eficacia en la gestión', peso: '25' }
 ];
 // Campos del KPI en el orden en que se rellenan (s.campos = cuántos hay escritos)
 const CAMPOS_KPI = [['k-desc', KPI1.desc], ['k-for', KPI1.formula], ['k-fue', KPI1.fuente], ['k-tipo', 'Cuantitativo'],
@@ -47,7 +48,7 @@ const objetivos = s => `
     </div>
     <table class="seda-tabla" aria-label="Objetivos" data-f="tabla">
       <thead><tr><th scope="col" data-f="col-den">Denominación</th><th scope="col" data-f="col-des">Descripción del objetivo</th><th scope="col" data-f="col-cat">Categorías</th><th scope="col" data-f="col-peso" class="num">Peso (%)</th><th scope="col">Validado</th></tr></thead>
-      <tbody>${OBJ.map((o, i) => `<tr data-f="fila-${i + 1}" class="${i < (s.filas ?? 3) ? '' : 'oculta'}"><td>${o.den}</td><td>${o.des}</td><td>${o.cat}</td><td class="num">${o.peso}</td><td class="seda-ok">&#10003;</td></tr>`).join('')}</tbody>
+      <tbody>${OBJ.map((o, i) => `<tr data-f="fila-${i + 1}" class="${i < (s.filas ?? OBJ.length) ? '' : 'oculta'}"><td>${o.den}</td><td>${o.des}</td><td>${o.cat}</td><td class="num">${o.peso}</td><td class="seda-ok">&#10003;</td></tr>`).join('')}</tbody>
       <tfoot><tr data-f="pesos"><th scope="row" colspan="3">Suma de pesos</th><td class="num">100</td><td></td></tr></tfoot>
     </table>
     <div class="seda-kpis" data-f="kpi-grid"><strong>KPI del objetivo 1</strong>

@@ -1,19 +1,21 @@
 // Reproductor: el reloj maestro es audio.currentTime. Subtítulos y escena se pintan en cada fotograma (rAF)
 // a partir de cues WebVTT propios (parseVTT), no de cuechange (que dispara ~250 ms tarde y no cubre seeks).
-import { parseVTT, paginar, cueActivo, estadoEn } from './timeline.js';
-import { mapa } from './escenas/mapa.js';
-import { dialogo } from './escenas/dialogo.js';
+// v2 (H3, 21-dic): las escenas y las introducciones son los prototipos de la galería (js/escenas/escena.js e intro.js),
+// que reciben el tiempo del audio en cada fotograma (tic). La versión v1 está en old/v1-21dic/js/player.js.
+import { parseVTT, paginar, cueActivo } from './timeline.js';
+import { crearEscena } from './escenas/escena.js';
+import { crearIntro } from './escenas/intro.js';
 import { lista } from './escenas/lista.js';
 
-const RENDER = { mapa, dialogo, lista };
+const RENDER = { escena: crearEscena, intro: crearIntro, lista: () => lista };
 
 export class Player {
   constructor({ audio, escenario, subs, decisionRespondida, alDecision, alFinSegmento, alCambio }) {
     this.audio = audio; this.escenario = escenario; this.subs = subs;
     this.decisionRespondida = decisionRespondida; this.alDecision = alDecision;
     this.alFinSegmento = alFinSegmento; this.alCambio = alCambio;
-    this.partes = []; this.idx = 0; this.seg = null; this.renderer = null;
-    this.reproduciendo = false; this.vel = 1; this.subsOn = true; this._raf = 0; this._ultimaClave = '';
+    this.partes = []; this.idx = 0; this.seg = null; this.renderer = null; this.total = 0;
+    this.reproduciendo = false; this.vel = 1; this.subsOn = true; this._raf = 0; this._carga = 0;
     audio.addEventListener('ended', () => this._finParte());
     audio.addEventListener('play', () => { this.reproduciendo = true; this._bucle(); this.alCambio(); });
     audio.addEventListener('pause', () => { this.reproduciendo = false; this.pintar(); this.alCambio(); });
@@ -21,19 +23,33 @@ export class Player {
   }
 
   async cargar(seg) {
+    const yo = ++this._carga;   // si se pide otro capítulo mientras este carga, gana el último
     this.pausar();
     if (this.renderer) this.renderer.desmontar();
+    this.renderer = null; this.seg = null;
     this.escenario.replaceChildren(); this.escenario.dataset.tipo = seg.tipo;
-    this.seg = seg; this.renderer = RENDER[seg.tipo]; this.renderer.montar(this.escenario, seg);
-    this.partes = [];
+    this.subs.innerHTML = ''; this._htmlSub = '';
+    const partes = [];
     let off = 0, prev = null;
     for (const p of seg.partes) {
-      const cues = parseVTT(await (await fetch(p.vtt)).text());
-      cues.forEach(c => { c.mostrarNombre = !!c.voz && c.voz !== 'Narración' && c.voz !== (prev && prev.voz); c.paginas = paginar(c, c.mostrarNombre, this.anchoLinea()); prev = c; });
+      const [vtt, palabras] = await Promise.all([fetch(p.vtt).then(r => r.text()), p.palabras ? fetch(p.palabras).then(r => r.json()) : []]);
+      const cues = parseVTT(vtt);
+      cues.forEach(c => {
+        if (/^Narrador/.test(c.voz || '')) c.voz = null;   // obs. 3: sin etiqueta de narración (narra Guadalupe, P-01)
+        c.mostrarNombre = !!c.voz && c.voz !== (prev && prev.voz); c.paginas = paginar(c, c.mostrarNombre, this.anchoLinea()); prev = c;
+      });
       const dur = await this._duracion(p.audio, cues);
-      this.partes.push({ ...p, cues, dur, off }); off += dur;
+      partes.push({ ...p, cues, palabras, dur, off }); off += dur;
     }
-    this.total = off; this.idx = 0; this._cargarAudio(0, 0);
+    if (yo !== this._carga) return false;
+    this.partes = partes; this.total = off; this.idx = 0;
+    const R = RENDER[seg.tipo]();
+    if (R.v3) await R.montar(this.escenario, seg, partes, { sonido: () => this.reproduciendo && !this.audio.muted && this.audio.volume > 0 });
+    else R.montar(this.escenario, seg);
+    if (yo !== this._carga) { R.desmontar(); return false; }
+    this.renderer = R; this.seg = seg;
+    if (partes.length) this._cargarAudio(0, 0); else { this.audio.removeAttribute('src'); this.audio.load(); }
+    return true;
   }
 
   _duracion(src, cues) {
@@ -51,16 +67,17 @@ export class Player {
     this.idx = idx; const p = this.partes[idx];
     const ya = this.audio.getAttribute('src') === p.audio;
     if (!ya) this.audio.src = p.audio;
-    this.audio.playbackRate = this.vel;
-    const ir = () => { this.audio.currentTime = t; this.pintar(); };
+    this.audio.playbackRate = this.vel; this._objetivo = t;
+    const ir = () => { this.audio.currentTime = this._objetivo; this.audio.playbackRate = this.vel; this.pintar(); };
     if (this.audio.readyState >= 1 && ya) ir(); else { this.audio.addEventListener('loadedmetadata', ir, { once: true }); this.audio.load(); }
     this.pintar();
   }
 
   get tiempo() { const p = this.partes[this.idx]; return p ? p.off + (this.audio.currentTime || 0) : 0; }
+  get sinAudio() { return !this.partes.length; }
 
   async reproducir() {
-    if (!this.seg) return;
+    if (!this.seg || this.sinAudio) return;
     try { await this.audio.play(); } catch (e) { console.warn('[player] play bloqueado', e); }
   }
   pausar() { this.audio.pause(); }
@@ -70,6 +87,7 @@ export class Player {
 
   // Salta a un instante global. No se puede saltar más allá de una decisión sin responder.
   async buscar(g) {
+    if (this.sinAudio) return;
     g = Math.min(Math.max(0, g), this.total);
     let i = this.partes.findIndex(p => g < p.off + p.dur); if (i < 0) i = this.partes.length - 1;
     for (let k = 0; k < i; k++) {
@@ -77,18 +95,22 @@ export class Player {
       if (d && !this.decisionRespondida(d)) { i = k; g = this.partes[k].off + this.partes[k].dur; break; }
     }
     const t = g - this.partes[i].off, estaba = this.reproduciendo;
-    if (i !== this.idx) this._cargarAudio(i, t); else { this.audio.currentTime = t; this.pintar(); }
+    if (i !== this.idx) this._cargarAudio(i, t);
+    else if (this.audio.readyState < 1) this._objetivo = t;   // aún sin metadatos: se aplica al cargar
+    else { this.audio.currentTime = t; this.pintar(); }
     if (estaba && i === this.idx && t >= this.partes[i].dur - 0.05) this._finParte();
   }
 
   async _finParte() {
-    const p = this.partes[this.idx];
+    const p = this.partes[this.idx]; if (!p) return;
     if (p.decisionAlFinal && !this.decisionRespondida(p.decisionAlFinal)) {
       this.pausar(); this.pintar();
+      const seg = this.seg;
       await this.alDecision(p.decisionAlFinal);   // se resuelve al pulsar «Ver cómo sigue…»
+      if (this.seg !== seg || this.partes[this.idx] !== p) return;   // entretanto se cambió de capítulo o de parte
     }
     if (this.idx + 1 < this.partes.length) { this._cargarAudio(this.idx + 1, 0); await this.reproducir(); }
-    else { this.reproduciendo = false; this.alFinSegmento(this.seg); this.alCambio(); }
+    else { this.reproduciendo = false; this.renderer?.terminar?.(); this.alFinSegmento(this.seg); this.alCambio(); }
   }
 
   _bucle() {
@@ -97,25 +119,27 @@ export class Player {
     this._raf = requestAnimationFrame(f);
   }
 
-  // Reconstruye de forma determinista el estado visual y el subtítulo en el instante actual
+  // Pinta la escena y el subtítulo en el instante actual del audio
   pintar() {
-    if (!this.seg) return;
+    if (!this.seg || !this.renderer || this.sinAudio) return;
     const t = this.audio.currentTime || 0, p = this.partes[this.idx];
-    const cue = cueActivo(p.cues, t);
-    const e = estadoEn(this.seg, this.partes, this.idx, t, this.renderer);
-    const clave = this.idx + '|' + JSON.stringify(e) + '|' + (cue ? cue.id : '');
-    if (clave !== this._ultimaClave) { this.renderer.pintar(e, { voz: cue && cue.voz ? cue.voz : (cue ? this.seg.voz : null) }); this._ultimaClave = clave; }
-    this._subtitulo(cue, t);
+    if (this.renderer.tic) this.renderer.tic(this.idx, t, this.reproduciendo);
+    this._subtitulo(cueActivo(p.cues, t), t);
   }
 
   _subtitulo(cue, t) {
     let html = '';
-    if (cue && this.subsOn) {
-      const pag = cue.paginas.find(x => t >= x.ini && t < x.fin) || cue.paginas[cue.paginas.length - 1];
-      if (pag) {
-        const lineas = pag.lineas.map(l => l);
-        if (pag.nombre) lineas[0] = lineas[0].slice(pag.nombre.length + 2);
-        html = (pag.nombre ? `<span class="sub__quien">${pag.nombre}: </span>` : '') + lineas.join('\n').replace(/</g, '&lt;');
+    if (this.subsOn) {
+      if (cue) {
+        const pag = cue.paginas.find(x => t >= x.ini && t < x.fin) || cue.paginas[cue.paginas.length - 1];
+        if (pag) {
+          const lineas = pag.lineas.map(l => l);
+          if (pag.nombre) lineas[0] = lineas[0].slice(pag.nombre.length + 2);
+          html = (pag.nombre ? `<span class="sub__quien">${pag.nombre}: </span>` : '') + lineas.join('\n').replace(/</g, '&lt;');
+        }
+      } else {
+        const extra = this.renderer.sinCue?.(this.idx, t);   // p. ej. «[Ambos se ríen]»
+        if (extra) html = extra.replace(/</g, '&lt;');
       }
     }
     if (html) html = `<span class="sub__txt">${html}</span>`;
@@ -128,14 +152,18 @@ export class Player {
   // Transcripción con descripciones visuales, en orden
   transcripcion() {
     const out = [];
-    this.partes.forEach((p, i) => {
+    if (this.seg.descripcionInicio) out.push({ desc: this.seg.descripcionInicio });
+    this.partes.forEach(p => {
       for (const c of p.cues) {
         const d = this.seg.descripciones && this.seg.descripciones[c.id];
         if (d) out.push({ desc: d });
         out.push({ voz: c.voz, texto: c.texto });
       }
+      const fin = this.seg.descripcionesFinParte && this.seg.descripcionesFinParte[p.id];
+      if (fin) out.push({ desc: fin });
       if (p.decisionAlFinal && this.seg.descripcionDecision) out.push({ desc: this.seg.descripcionDecision[p.decisionAlFinal] });
     });
+    if (this.seg.tipo === 'lista') out.push({ desc: this.seg.descripcionLista });
     return out;
   }
 }

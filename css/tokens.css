@@ -34,6 +34,14 @@
   --ilus-papel: #ffffff;
   --ilus-pantalla: #c9e0cf;
 
+  /* Escenas y pizarra v3 (H3, 21-dic; colores de los prototipos de docs/galeria/) */
+  --v3-linea: #2e2925;                   /* contorno negro corporativo de rótulos y tarjetas */
+  --v3-pizarra-tarjeta: #e8f3ec;         /* tarjeta verde muy claro de las infografías */
+  --v3-pizarra-tenue: #a29c96;
+  --v3-pizarra-tenue-texto: #6b655f;
+  --v3-pizarra-no-texto: #4a4440;
+  --v3-ficha-velo: rgba(46, 41, 37, .55);
+
   --fuente-base: "SourceSansPro", "Segoe UI", Arial, sans-serif;
   --fuente-titulos: "Montserrat", "SourceSansPro", "Segoe UI", Arial, sans-serif;
   --radio: 10px;

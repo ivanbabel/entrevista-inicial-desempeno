@@ -1,0 +1,124 @@
+/* Escenas e introducciones v3 dentro del reproductor (H3, 21-dic). Estilos de los prototipos aprobados
+   (docs/galeria/escena-v3/escena*.html y docs/galeria/intros/intro.html), con los colores de css/tokens.css.
+   Sin franjas de acento (C136). */
+.v3-lienzo { position: absolute; inset: 0; overflow: hidden; background: var(--color-fondo); }
+.v3-lienzo > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.escenario[data-tipo="escena"], .escenario[data-tipo="intro"] { background: var(--color-fondo); }
+
+/* Rótulo de escena o de introducción, arriba a la izquierda */
+.v3-rotulo { position: absolute; left: 3%; top: 5%; z-index: 4; margin: 0; max-width: 60%; padding: .35em .8em; background: var(--color-fondo); color: var(--v3-linea);
+  border: 3px solid var(--v3-linea); border-radius: 4px; font: 700 clamp(.75rem, 1.9cqi, 1.2rem)/1.25 var(--fuente-base); transition: opacity .6s; }
+.v3-intro .v3-rotulo { left: 2.5%; top: 3.5%; font-size: clamp(.7rem, 1.6cqi, 1rem); max-width: 34%; }
+.v3-lugar { display: block; font-weight: 400; font-size: .85em; }
+.v3-rotulo.fuera, .v3-placa.fuera { opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
+
+/* Rótulo con el objetivo completo (C-09 a C-14): misma letra y tamaño en todos */
+.v3-objetivo { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); width: min(78%, 46em); margin: 0; padding: .7em 1em; z-index: 3;
+  background: var(--color-fondo); color: var(--v3-linea); border: 3px solid var(--v3-linea); border-radius: 8px; font-size: clamp(.75rem, 2cqi, 1.15rem); line-height: 1.35; }
+.v3-objetivo b { color: var(--color-primario); }
+.v3-objetivo[hidden] { display: none; }
+
+/* Placas con nombre y cargo (obs. 4) */
+.v3-placa { position: absolute; top: 5%; z-index: 4; margin: 0; max-width: 40%; padding: .35em .8em; background: var(--color-fondo); color: var(--v3-linea);
+  border: 3px solid var(--v3-linea); border-radius: 4px; font-size: clamp(.7rem, 1.7cqi, 1.05rem); line-height: 1.25; transition: opacity .5s; }
+.v3-placa b { display: block; font-family: var(--fuente-titulos); color: var(--color-primario-oscuro); }
+.v3-placa--izq { left: 3%; } .v3-placa--der { right: 3%; text-align: right; }
+
+/* La recreación de SEDA, dentro del lienzo, por encima del dibujo */
+.v3-lienzo .seda-capa { z-index: 5; }
+
+/* Ficha de personajes (obs. 4): sobre la escena, antes de empezar */
+.ficha { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; padding: 2cqi; background: var(--v3-ficha-velo); container-type: inline-size; }
+.ficha[hidden] { display: none; }
+.ficha__caja { width: min(100%, 52em); max-height: 100%; overflow: auto; background: var(--color-fondo); color: var(--color-texto); border: 3px solid var(--v3-linea); border-radius: 12px;
+  padding: clamp(10px, 2.4cqi, 26px) clamp(12px, 3cqi, 32px); font-size: clamp(.8rem, 1.9cqi, 1.1rem); line-height: 1.4; }
+.ficha__caja h2 { margin: 0; font-size: 1.35em; }
+.ficha__lugar { margin: .1em 0 .7em; color: var(--color-texto-suave); }
+.ficha__caja dl { margin: 0 0 .9em; display: grid; gap: .6em; }
+.ficha__caja dt { font-weight: 700; color: var(--color-primario-oscuro); font-family: var(--fuente-titulos); }
+.ficha__caja dd { margin: 0; }
+@container (max-width: 560px) { .ficha__caja { font-size: .78rem; line-height: 1.3; } .ficha__caja dl { gap: .35em; margin-bottom: .5em; } .ficha__lugar { margin-bottom: .4em; } }
+
+/* Capítulo sin locución (lista): sin controles de audio que no hacen nada */
+.reproductor.sin-audio .fila-ctl > .ctl--play, .reproductor.sin-audio #b-atras, .reproductor.sin-audio #b-adelante,
+.reproductor.sin-audio .progreso, .reproductor.sin-audio .tiempo, .reproductor.sin-audio #b-cc, .reproductor.sin-audio #b-mudo { visibility: hidden; }
+
+/* Portada: los personajes a la derecha, a tamaño normal, y el texto a la izquierda sobre verde liso (obs. 1) */
+.pc__hero .pc__escena.v3-portada { left: auto; right: 3cqi; top: 50%; bottom: auto; transform: translateY(-50%); width: 56%; aspect-ratio: 4 / 3; max-height: 92%;
+  overflow: hidden; background: var(--color-fondo); border-radius: 16px; }
+.v3-portada > svg { width: 100%; height: 100%; display: block; }
+.pc__hero .pc__velo { display: none; }
+.pc__hero .pc__txt { width: 34cqi; }
+@container (max-width: 720px) { .pc__hero .pc__escena.v3-portada { position: relative; right: auto; top: auto; transform: none; width: 100%; aspect-ratio: 16 / 9; max-height: none; border-radius: 0; } }
+@media (orientation: portrait) { .pc__hero .pc__escena.v3-portada { position: relative; right: auto; top: auto; transform: none; width: 100%; aspect-ratio: 16 / 9; max-height: none; border-radius: 0; } }
+
+/* ---- Pizarra de las introducciones: plantillas al estilo de las infografías de «FGA Diseño y formulación de objetivos» ---- */
+.pizarra { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: .45em; padding: .8em 1em; box-sizing: border-box;
+  font-family: var(--fuente-titulos); color: var(--v3-linea); font-size: calc(var(--k, 1) * 1.2cqi); line-height: 1.2; overflow: hidden; }
+.pizarra > * { flex: none; }
+.pizarra h2 { margin: 0; font-size: 1.55em; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; line-height: 1.1; text-align: center; color: var(--v3-linea); }
+.pizarra .resumen { margin: -.2em 0 0; color: var(--color-primario); font-weight: 600; font-size: 1em; text-align: center; text-wrap: balance; }
+.pizarra .grupos { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: safe center; gap: .7em; min-height: 0; }
+.pizarra .grupo { display: flex; flex-direction: column; align-items: center; gap: .45em; }
+.pizarra .cabecera { margin: 0; padding: .35em 1.1em; background: var(--color-primario); color: var(--color-fondo); border-radius: 999px; font-weight: 700; text-align: center; text-wrap: balance; max-width: 92%; }
+.pizarra .ico { width: 2.3em; height: 2.3em; color: var(--color-primario); flex: none; }
+.pizarra .tarjeta { position: relative; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .3em; padding: .7em .6em .6em;
+  background: var(--v3-pizarra-tarjeta); border: 1.5px solid var(--v3-linea); border-radius: .8em; text-align: center; overflow-wrap: break-word; hyphens: auto; }
+.pizarra .tarjeta .t { font-weight: 700; }
+.pizarra .tarjeta .d { font-weight: 500; font-size: .86em; }
+.pizarra .tarjeta .n { position: absolute; left: -.55em; top: -.55em; display: grid; place-items: center; width: 1.6em; height: 1.6em; background: var(--color-primario); color: var(--color-fondo); border-radius: .35em; font-weight: 700; font-size: .95em; }
+.pizarra .tarjeta.destaca { background: var(--color-fondo); border: 2.5px solid var(--color-primario); }
+.pizarra .tarjeta.destaca .t { color: var(--color-primario); }
+.pizarra .tarjeta.tenue { background: var(--color-fondo); border-color: var(--v3-pizarra-tenue); color: var(--v3-pizarra-tenue-texto); }
+.pizarra .tarjeta.tenue .ico { color: var(--v3-pizarra-tenue); }
+.pizarra .tarjeta.no { background: var(--color-fondo); border-style: dashed; color: var(--v3-pizarra-no-texto); flex-direction: row; text-align: left; }
+.pizarra .tarjeta.no .ico { color: var(--v3-pizarra-tenue-texto); }
+.pizarra .tarjeta.si { background: var(--color-fondo); border: 2.5px solid var(--color-primario); flex-direction: row; text-align: left; }
+.pizarra .tarjeta.si .t { color: var(--color-primario); }
+.pizarra .tarjeta.no > div, .pizarra .tarjeta.si > div { display: flex; flex-direction: column; gap: .2em; }
+.pizarra .cols { width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .9em; align-items: stretch; }
+.pizarra .cols.proceso { grid-template-columns: var(--plantilla); gap: .3em; align-items: center; }
+.pizarra .cols.proceso .tarjeta { align-self: stretch; }
+.pizarra .flecha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1em; min-width: 2.2em; }
+.pizarra .flecha svg { width: 2.2em; height: 1.2em; color: var(--v3-linea); }
+.pizarra .baja .enlace { max-width: 22em !important; }
+.pizarra .flecha .enlace, .pizarra .baja .enlace { font-size: .8em; font-style: italic; font-weight: 500; text-align: center; max-width: 7em; }
+.pizarra .baja { display: flex; align-items: center; justify-content: center; gap: .5em; }
+.pizarra .baja svg { width: 1.3em; height: 1.8em; color: var(--v3-linea); }
+.pizarra .resultado { width: 55%; }
+.pizarra .filas { width: 100%; display: flex; flex-direction: column; gap: .5em; }
+.pizarra .fila { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; }
+.pizarra .fila .num { display: grid; place-items: center; width: 2.1em; background: var(--color-primario); color: var(--color-fondo); font-weight: 700; font-size: 1.6em; border-radius: .45em 0 0 .45em; }
+.pizarra .fila .tarjeta { flex-direction: row; text-align: left; border-radius: 0 .8em .8em 0; padding: .5em .8em; gap: .8em; }
+.pizarra .fila .tarjeta > div { flex: 1; display: flex; flex-direction: column; gap: .15em; }
+.pizarra .anillo { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1em; align-items: center; }
+.pizarra .anillo .lado { display: flex; flex-direction: column; gap: .55em; }
+.pizarra .aro { width: 11em; height: 11em; border-radius: 50%; border: 1.1em solid var(--color-primario); box-sizing: border-box; display: grid; place-items: center; text-align: center; }
+.pizarra .aro > div { display: flex; flex-direction: column; align-items: center; gap: .15em; font-weight: 700; font-size: .8em; max-width: 7.6em; line-height: 1.1; overflow-wrap: normal; }
+.pizarra .aro .ico { width: 2em; height: 2em; }
+.pizarra .punto { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5em; align-items: center; }
+.pizarra .punto .ico { width: 1.9em; height: 1.9em; }
+.pizarra .punto .t { font-weight: 700; } .pizarra .punto .d { font-size: .86em; font-weight: 500; }
+.pizarra .punto .nn { color: var(--color-primario); font-weight: 700; font-size: .85em; }
+.pizarra .anillo .lado.izq .punto { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
+.pizarra .anillo .lado.izq .punto .ico { order: 2; }
+.pizarra .ciclo2 { width: 100%; display: flex; flex-direction: column; align-items: stretch; }
+.pizarra .ciclo2 .vuelta { position: relative; height: 2.6em; margin: 0 calc(100% / var(--n) / 2 - .1em); }
+.pizarra .ciclo2 .vuelta > svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--v3-linea); overflow: visible; }
+.pizarra .ciclo2 .vuelta span { position: absolute; left: 50%; bottom: .05em; transform: translateX(-50%); background: var(--color-fondo); padding: 0 .6em; display: flex; align-items: center; gap: .35em; font-weight: 700; color: var(--color-primario); white-space: nowrap; }
+.pizarra .ciclo2 .vuelta .ico { width: 1.5em; height: 1.5em; }
+.pizarra .cierre { display: flex; align-items: center; gap: .7em; margin: 0; padding: .5em .9em; background: var(--color-primario); color: var(--color-fondo); border-radius: .8em; font-weight: 600; text-wrap: balance; }
+.pizarra .cierre .ico { color: var(--color-fondo); width: 1.8em; height: 1.8em; }
+/* aparición: el sitio está reservado desde el principio */
+.pizarra .oculto { opacity: 0; }
+.pizarra .entra { animation: v3-entra .55s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes v3-entra { from { opacity: 0; transform: translateY(.4em); } }
+@font-face { font-family: "Montserrat"; src: url("../fonts/Montserrat-Medium.woff") format("woff"); font-weight: 500; font-display: swap; }
+/* Móvil y vertical: la portada apila escena y texto (base.css); el texto ocupa todo el ancho */
+@container (max-width: 720px) { .pc__hero .pc__txt { width: auto; } }
+@media (orientation: portrait) { .pc__hero .pc__txt { width: auto; } }
+/* Móvil: la ficha de personajes va debajo de la escena, en el flujo, para que se lea entera sin desplazar dentro */
+@media (max-width: 600px) {
+  .ficha { position: static; padding: 8px; background: var(--color-superficie); }
+  .ficha__caja { font-size: .9rem; max-height: none; }
+}

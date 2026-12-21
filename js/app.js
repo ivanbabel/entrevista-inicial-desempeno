@@ -4,7 +4,8 @@ import { lms } from './scorm.js';
 import { iniciarA11y, anunciar, enfocarTitulo, enlazarCierre } from './a11y.js';
 import { crearDecisiones } from './interacciones.js';
 import { mmss, legible } from './timeline.js';
-import { planoHTML } from './escenas/dialogo.js';
+import { ponerDibujo, planos } from './escenas/escena.js';
+import { personaje } from './escenas-v3/anima.js';
 import { abrirSobreVideo } from './sobre-video.js';
 
 const $ = s => document.querySelector(s);
@@ -22,7 +23,7 @@ const IC = {
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[k]}</svg>`;
 
 // ---------- Estado persistente (suspend_data compacto) ----------
-let est = { v: 1, c: [], t: [], d: {}, f: 0, loc: '', pref: { ss: 'm', sf: 'semi', rm: 0, vel: 1, cc: 1 } };
+let est = { v: 2, c: [], t: [], d: {}, f: 0, loc: '', pref: { ss: 'm', sf: 'semi', rm: 0, vel: 1, cc: 1 } };
 let segActual = 0, player = null, decisiones = null;
 const completado = () => SEGMENTOS.every(s => est.c.includes(s.id) || est.t.includes(s.id)) && Object.keys(DECISIONES).every(k => est.d[k]) && est.f === 1;
 
@@ -34,7 +35,8 @@ function evaluarFinalizacion() { if (completado()) { lms.completar(); lms.confir
 
 // ---------- Pantallas ----------
 function mostrar(id) {
-  for (const p of ['portada', 'objetivos', 'player', 'final']) $('#pantalla-' + p).hidden = p !== id;
+  for (const p of ['portada', 'player', 'final']) $('#pantalla-' + p).hidden = p !== id;
+  if (id !== 'portada') quitarEscenaPortada();
   document.body.dataset.pantalla = id;   // la portada ocupa toda la ventana, sin la franja de cabecera
 }
 
@@ -48,47 +50,54 @@ const ICO = {
 };
 const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[k]}</svg>`;
 
+// v2 (obs. 1): título del Word sin el rótulo y sin subtítulo; los personajes a tamaño normal, sin texto encima: la
+// escena va a la derecha y el texto a la izquierda, sobre verde liso. Fuera la pantalla de objetivos y «Cómo usar» (obs. 2).
+let portadaPj = [], portadaRO = null;
 function pintarPortada() {
   const P = $('#pantalla-portada');
   P.className = 'portada-cine';
   P.innerHTML = `
     <div class="pc__hero">
-      <div class="pc__escena mini">${planoHTML()}</div>
+      <div class="pc__escena v3-portada"></div>
       <div class="pc__velo" aria-hidden="true"></div>
       <img class="pc__logo" src="media/img/logo-junta-andalucia.png" alt="Junta de Andalucía">
       <div class="pc__txt">
         <h1 id="h1-portada">${CURSO.titulo}</h1>
-        <p class="pc__sub">${CURSO.subtitulo}</p>
         <ul class="pc__meta" aria-label="Datos de la píldora">
-          <li>${ico('reloj')} ${CURSO.duracion.replace('≈ ', '')}</li><li>${ico('caps')} 8 capítulos</li>
+          <li>${ico('reloj')} ${CURSO.duracion.replace('≈ ', '')}</li><li>${ico('caps')} ${SEGMENTOS.length} capítulos</li>
         </ul>
         <div class="pc__acc">
           <button type="button" class="pc__cta" id="btn-empezar"><span class="pc__play" aria-hidden="true">${svg('play')}</span>Empezar la píldora</button>
         </div>
       </div>
     </div>`;
-  $('#btn-empezar').addEventListener('click', verObjetivos);
+  $('#btn-empezar').addEventListener('click', empezar);
+  ponerEscenaPortada();
 }
-
-// Objetivos formativos: slide propio entre la portada y el reproductor (corrección del 2026-12-17)
-function pintarObjetivos() {
-  $('#pantalla-objetivos').innerHTML = `<div class="objetivos">
-    <h1 id="h1-objetivos">Objetivos formativos</h1>
-    <p class="objetivos__lead">Al terminar esta píldora serás capaz de:</p>
-    <ol class="objetivos__lista">${CURSO.objetivos.map(o => `<li>${o}</li>`).join('')}</ol>
-    <h2>Cómo usar esta píldora</h2>
-    <ul class="objetivos__uso">${CURSO.instrucciones.map(o => `<li>${o}</li>`).join('')}</ul>
-    <div class="acciones objetivos__acciones">
-      <button type="button" class="btn btn--sec" id="btn-volver-portada">Volver a la portada</button>
-      <button type="button" class="btn" id="btn-comenzar">${svg('play')}Comenzar</button>
-    </div>
-  </div>`;
-  $('#btn-comenzar').addEventListener('click', empezar);
-  $('#btn-volver-portada').addEventListener('click', () => { mostrar('portada'); $('#btn-empezar').focus(); });
+async function ponerEscenaPortada() {
+  const c = $('.v3-portada'); if (!c) return;
+  try {
+    const s = await ponerDibujo(c);
+    if (!c.isConnected) return;
+    // Gonzaga ya sentado (sin la puerta abierta) y los dos en reposo; parpadean y respiran
+    for (const sel of ['#gonzaga-pie', '#puerta-abierta']) { const el = s.querySelector(sel); if (el) el.style.display = 'none'; }
+    const op = { reducir: () => document.documentElement.dataset.rm === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches };
+    portadaPj = ['g', 'x'].map(k => { const p = personaje(s, k, op); p.gesto('reposo', 10); p.expresion({ boca: 'sonrisa', cejas: 'neutra' }); return p; });
+    portadaPj[0].mira(-1.5, 0); portadaPj[1].mira(1.5, 0);
+    // Plano de los dos, entero y con aire, ajustado a la forma de la caja (a la derecha en escritorio, 16:9 en móvil)
+    const d = planos(s).dos, vb = s.viewBox.baseVal;
+    const encuadra = () => {
+      const r = c.getBoundingClientRect(); if (!r.width || !r.height) return;
+      const k = r.width / r.height, w = d[2] * 1.08, h = Math.min(vb.height, w / k), ww = h * k;
+      const cx = d[0] + d[2] / 2, y = Math.min(vb.y + vb.height - h, Math.max(vb.y, d[1] - h * .04));
+      s.setAttribute('viewBox', [cx - ww / 2, y, ww, h].map(n => n.toFixed(1)).join(' '));
+    };
+    encuadra(); portadaRO = new ResizeObserver(encuadra); portadaRO.observe(c);
+  } catch (e) { console.warn('[portada]', e); }
 }
-function verObjetivos() {
-  mostrar('objetivos'); window.scrollTo(0, 0);
-  enfocarTitulo($('#h1-objetivos'), 'Objetivos formativos de la píldora.');
+function quitarEscenaPortada() {
+  portadaPj.forEach(p => p.apaga()); portadaPj = []; portadaRO?.disconnect(); portadaRO = null;
+  $('.v3-portada')?.replaceChildren();   // el dibujo lleva ids: solo puede haber uno en la página
 }
 
 function empezar() {
@@ -154,14 +163,31 @@ window.addEventListener('resize', ajustarReproductor);
 
 async function irASegmento(i, { reproducir = false, t = 0 } = {}) {
   segActual = i; const seg = SEGMENTOS[i];
-  mostrar('player'); $('#fin-cap').hidden = true; esperaLista = null;
+  mostrar('player'); $('#fin-cap').hidden = true; esperaLista = null; ocultarFicha();
   $('#cap-n').textContent = `Capítulo ${i + 1} de ${SEGMENTOS.length}`; $('#h1-seg').textContent = seg.titulo; ajustarReproductor();
-  await player.cargar(seg); ultimoSeg = -1; marcarDecisiones();
+  $('#reproductor').classList.toggle('sin-audio', !seg.partes.length);
+  if (!(await player.cargar(seg))) return;   // otro capítulo pedido mientras cargaba
+  ultimoSeg = -1; marcarDecisiones();
   if (t > 0) await player.buscar(t);
   est.loc = seg.id; guardar(); actualizarUI();
-  enfocarTitulo($('#h1-seg'), `Capítulo ${i + 1} de ${SEGMENTOS.length}: ${seg.titulo}.` + (reproducir ? ' Reproduciendo.' : ' En pausa.'));
-  if (reproducir) await player.reproducir();
+  // Ficha de personajes antes de la escena 1 (obs. 4): la escena espera a que se pulse «Ver la escena» (o reproducir)
+  const ficha = seg.ficha && t === 0;
+  if (ficha) mostrarFicha(seg.ficha);
+  const estado = !seg.partes.length ? '' : ficha ? ' Antes de la escena, se presentan los personajes.' : reproducir ? ' Reproduciendo.' : ' En pausa.';
+  enfocarTitulo($('#h1-seg'), `Capítulo ${i + 1} de ${SEGMENTOS.length}: ${seg.titulo}.` + estado);
+  if (!seg.partes.length) { finSegmento(seg); return; }   // capítulo sin locución (lista de comprobación)
+  if (reproducir && !ficha) await player.reproducir();
 }
+
+function mostrarFicha(f) {
+  const el = $('#ficha');
+  el.innerHTML = `<div class="ficha__caja"><h2 id="ficha-t">${f.titulo}</h2><p class="ficha__lugar">${f.lugar}</p>
+    <dl>${f.personas.map(p => `<div><dt>${p.nombre}</dt><dd>${p.texto}</dd></div>`).join('')}</dl>
+    <button type="button" class="btn" id="btn-ficha">${svg('play')}${f.boton}</button></div>`;
+  el.hidden = false;
+  $('#btn-ficha').addEventListener('click', () => { ocultarFicha(); player.reproducir(); });
+}
+function ocultarFicha() { const el = $('#ficha'); if (el && !el.hidden) { const foco = el.contains(document.activeElement); el.hidden = true; el.replaceChildren(); if (foco) $('#b-play').focus(); } }
 
 // Capítulo de lista: no se da por completado hasta marcar todos los requisitos
 let esperaLista = null;
@@ -321,7 +347,8 @@ function enlazarAjustes() {
 function iniciar() {
   iniciarA11y();
   const previo = lms.iniciar();
-  if (previo) est = { ...est, ...previo, pref: { ...est.pref, ...(previo.pref || {}) } };
+  // v2: el progreso guardado con la estructura v1 (s1…s9) no vale; se conservan solo las preferencias
+  if (previo) est = previo.v === est.v ? { ...est, ...previo, pref: { ...est.pref, ...(previo.pref || {}) } } : { ...est, pref: { ...est.pref, ...(previo.pref || {}) } };
   document.querySelectorAll('dialog').forEach(enlazarCierre);
   $('#tabla-atajos').innerHTML = ATAJOS.map(([k, a]) => `<tr><td><kbd>${k}</kbd></td><td>${a}</td></tr>`).join('');
   decisiones = crearDecisiones($('#dlg-decision'), {
@@ -334,7 +361,8 @@ function iniciar() {
       guardar(); evaluarFinalizacion(); lms.confirmar();
     }
   });
-  pintarPortada(); pintarObjetivos(); pintarControles();
+  pintarPortada(); pintarControles();
+  $('#audio').addEventListener('play', ocultarFicha);
   player = new Player({
     audio: $('#audio'), escenario: $('#escenario'), subs: $('#subtitulos'),
     decisionRespondida: id => !!est.d[id],
