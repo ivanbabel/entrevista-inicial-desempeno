@@ -132,3 +132,6 @@
 .pizarra .tarjeta { gap: .15em; }
 .pizarra .txt { margin: 0; }   /* frase partida en dos trozos («antes»): se lee de corrido */
 .v3-delante { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }   /* brazo que señala, delante del texto de la pizarra */
+/* 21-dic (persona: «evitar que en la explicación se corten palabras»): sin guiones de partición ni cortes dentro de la
+   palabra; las líneas se parten solo entre palabras */
+.pizarra, .pizarra .tarjeta, .pizarra .punto, .pizarra .aro > div { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }

@@ -219,8 +219,10 @@ export function colorea(svg) {
 // ---------- Introducciones (21-dic: «colorea también las introducciones») ----------
 // Mismo despacho y misma persona que en las escenas: la narradora es Guadalupe (americana mostaza y blusa verde).
 // Dibujo: docs/galeria/intros/intro-base.svg (narradora #na-*, pizarra, ventana y azulejo).
-// mano de la pose «senala» (21-dic), en coordenadas del lienzo: de la bocamanga hacia el índice
-const ZONA_MANO_SENALA = '872,732 892,640 960,560 1010,566 1040,700 1000,800 924,832';
+// 21-dic (persona: «¿por qué siempre tiene Guadalupe una ceja levantada?»): la ceja lejana, al subirla 10 para que no
+// tocara el aro, quedaba alta y arqueada hacia arriba. Ahora sube 7 y gira −20° sobre su centro: queda horizontal, justo
+// encima del cristal, a la misma altura que la cercana. Igual en las escenas (tools/montar-cuerpos-escena.cjs)
+export const CEJA_LEJANA = 'translate(0 -7) rotate(-20 628 318)';
 export function coloreaIntro(svg) {
   const $ = (s) => svg.querySelector(s);
   const grad = (id, paradas, at) => { const g = nuevo('linearGradient', { id, ...at }); for (const [o, c, a] of paradas) g.append(nuevo('stop', { offset: o, 'stop-color': c, 'stop-opacity': a })); define(g); };
@@ -247,12 +249,9 @@ export function coloreaIntro(svg) {
       if (oculta) pose.style.display = 'none';
       const id = `cl-cp-${++n}`; const cp = nuevo('clipPath', { id });
       const zonas = ['290,500 452,500 442,570 372,664 300,580'];
-      if (pose.id === 'na-cuerpo-senala') zonas.push(ZONA_MANO_SENALA);
       for (const points of zonas) cp.append(nuevo('polygon', { points, transform: `matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})` }));
       define(cp);
-      if (pose.id === 'na-cuerpo-senala') {   // hueco sin relleno entre el índice y los nudillos (en el original queda en blanco)
-        const h = nuevo('polygon', { points: '966,670 977,669 974,690 966,690', fill: G.piel, transform: `matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})` });
-        h.dataset.color = 1; pose.prepend(h); }
+      // (la mano en piel y los huecos de la pose «senala» van ya en el dibujo: tools/narradora-senala.cjs v3)
       const c = copia(pose); recolor(c, (fi) => fi === G.ropa ? G.piel : null, null);
       const w = nuevo('g', { 'clip-path': `url(#${id})` }); w.append(c); w.dataset.color = 1; pose.append(w);
     }
@@ -264,10 +263,10 @@ export function coloreaIntro(svg) {
   const cp = (id, x, w) => { const c = nuevo('clipPath', { id }); c.append(nuevo('rect', { x, y: 200, width: w, height: 300 })); define(c); };
   cp('cl-na-cerca', 380, 220); cp('cl-na-lejos', 600, 200);
   const parte = (g, dy) => { if (!g) return; const hijos = [...g.childNodes];
-    const cerca = nuevo('g', { 'clip-path': 'url(#cl-na-cerca)' }), lejos = nuevo('g', { transform: `translate(0 ${dy}) translate(600 0) scale(0.72 1) translate(-600 0)` }), li = nuevo('g', { 'clip-path': 'url(#cl-na-lejos)' });
+    const cerca = nuevo('g', { 'clip-path': 'url(#cl-na-cerca)' }), lejos = nuevo('g', { transform: `${typeof dy === 'string' ? dy : `translate(0 ${dy})`} translate(600 0) scale(0.72 1) translate(-600 0)` }), li = nuevo('g', { 'clip-path': 'url(#cl-na-lejos)' });
     for (const k of hijos) { cerca.append(k.cloneNode(true)); li.append(k); } lejos.append(li); g.append(cerca, lejos); };
   parte($('#na-gafas'), 0);
-  svg.querySelectorAll('[id^="na-cejas-"]').forEach(g => parte(g, -10));
+  svg.querySelectorAll('[id^="na-cejas-"]').forEach(g => parte(g, CEJA_LEJANA));
   // franja de abajo (bajo la raya de y 920, estaba vacía; persona, 21-dic): el borde de la mesa del despacho, en madera
   // como en las escenas, con penumbra bajo el canto
   { const borde = [...svg.querySelectorAll('path')].find(e => (e.getAttribute('d') || '').startsWith('M48 920H1872'));
