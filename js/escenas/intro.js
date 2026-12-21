@@ -75,7 +75,10 @@ export function crearIntro() {
   let brazo = null, relleno = null, giroId = 0;
   // 21-dic (revisión visual): en reposo el brazo queda 12° por debajo del dibujo original, para que el índice señale el
   // borde de la tarjeta sin tapar el texto
-  const REPOSO_BRAZO = 12;   // brazo: todos los grupos del brazo (el dibujo y las copias del color: piel, sombras)
+  const REPOSO_BRAZO = 12;
+  // 21-dic (persona: «en el movimiento del brazo hay bug»): por encima de ~17° se abre el hombro y el contorno del brazo
+  // cruza el costado; el giro se queda entre 17° y 12° (comprobado fotograma a fotograma)
+  const GIRO_MAX = 17;   // brazo: todos los grupos del brazo (el dibujo y las copias del color: piel, sombras)
   const giraBrazo = (desde, hasta, ms, fin) => {
     const pon = (v, a = 0) => { brazo?.forEach(b => v === null ? b.removeAttribute('transform') : b.setAttribute('transform', v));
       relleno?.forEach(r => { r.style.display = a > 8 ? '' : 'none'; }); };   // relleno del hombro: solo con el brazo bajado más de 8°
@@ -183,10 +186,10 @@ export function crearIntro() {
       const g = senala ? 'senala' : gestos.some(([a, b]) => t >= a && t < b) ? 'explica' : 'reposo';
       if (g !== this._g) {
         // 21-dic (persona: «el efecto raro al levantar el brazo… que se vea más orgánico»): el brazo sube girando desde el
-        // hombro (de 22° a 12°, 0,36 s) y baja igual (0,22 s) antes de volver a la pose de reposo, en vez de aparecer de golpe
+        // hombro (de 17° a 12°, 0,26 s) y baja igual (0,18 s) antes de volver a la pose de reposo, en vez de aparecer de golpe
         const antes = this._g; this._g = g;
-        if (g === 'senala') { Pj.gesto(g, 600); giraBrazo(22, REPOSO_BRAZO, 360); }
-        else if (antes === 'senala' && brazo?.length && !reducir()) giraBrazo(REPOSO_BRAZO, 22, 220, () => { if (this._g === g) Pj.gesto(g, 600); });
+        if (g === 'senala') { Pj.gesto(g, 600); giraBrazo(GIRO_MAX, REPOSO_BRAZO, 260); }
+        else if (antes === 'senala' && brazo?.length && !reducir()) giraBrazo(REPOSO_BRAZO, GIRO_MAX, 180, () => { if (this._g === g) Pj.gesto(g, 600); });
         else Pj.gesto(g, 600);
       }
       const t0 = laminas[L] ? ini[laminas[L].cue] - .2 : -99;
