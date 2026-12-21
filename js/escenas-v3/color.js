@@ -219,8 +219,11 @@ export function colorea(svg) {
 // ---------- Introducciones (21-dic: «colorea también las introducciones») ----------
 // Mismo despacho y misma persona que en las escenas: la narradora es Guadalupe (americana mostaza y blusa verde).
 // Dibujo: docs/galeria/intros/intro-base.svg (narradora #na-*, pizarra, ventana y azulejo).
+// mano de la pose «senala» (21-dic), en coordenadas del lienzo: de la bocamanga hacia el índice
+const ZONA_MANO_SENALA = '872,732 892,640 960,560 1010,566 1040,700 1000,800 924,832';
 export function coloreaIntro(svg) {
   const $ = (s) => svg.querySelector(s);
+  const grad = (id, paradas, at) => { const g = nuevo('linearGradient', { id, ...at }); for (const [o, c, a] of paradas) g.append(nuevo('stop', { offset: o, 'stop-color': c, 'stop-opacity': a })); define(g); };
   DEFS = nuevo('defs'); svg.insertBefore(DEFS, svg.firstChild);
   const G = PJ.g;
   // fondo: pared, zócalo y suelo
@@ -238,10 +241,18 @@ export function coloreaIntro(svg) {
   for (const pose of $('#na-cuerpo')?.children || []) {
     if (!pose.id) continue;
     rellena(pose, { 'var(--pp-ropa)': G.ropa, '#ffffff': G.ropa, '#fff': G.ropa });
-    {   // cuello y escote en piel: polígono en coordenadas del lienzo, llevado a las de la pose
+    {   // cuello y escote en piel (y la mano que señala): polígonos en coordenadas del lienzo, llevados a las de la pose
+      const oculta = pose.style.display === 'none'; if (oculta) pose.style.display = '';
       const M = svg.getScreenCTM().inverse().multiply(pose.getScreenCTM()).inverse();
+      if (oculta) pose.style.display = 'none';
       const id = `cl-cp-${++n}`; const cp = nuevo('clipPath', { id });
-      cp.append(nuevo('polygon', { points: '290,500 452,500 442,570 372,664 300,580', transform: `matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})` })); define(cp);
+      const zonas = ['290,500 452,500 442,570 372,664 300,580'];
+      if (pose.id === 'na-cuerpo-senala') zonas.push(ZONA_MANO_SENALA);
+      for (const points of zonas) cp.append(nuevo('polygon', { points, transform: `matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})` }));
+      define(cp);
+      if (pose.id === 'na-cuerpo-senala') {   // hueco sin relleno entre el índice y los nudillos (en el original queda en blanco)
+        const h = nuevo('polygon', { points: '966,670 977,669 974,690 966,690', fill: G.piel, transform: `matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})` });
+        h.dataset.color = 1; pose.prepend(h); }
       const c = copia(pose); recolor(c, (fi) => fi === G.ropa ? G.piel : null, null);
       const w = nuevo('g', { 'clip-path': `url(#${id})` }); w.append(c); w.dataset.color = 1; pose.append(w);
     }
@@ -249,14 +260,21 @@ export function coloreaIntro(svg) {
     sombraPropia(pose, undefined, undefined, undefined, 14);
   }
   // gafas en tres cuartos, como en las escenas (montar-cuerpos-escena.cjs): cristal lejano y su ceja al 72 % desde el
-  // puente (x 600 en las coordenadas de la cabeza); la ceja lejana sube 7 para no cruzar el aro
+  // puente (x 600 en las coordenadas de la cabeza); la ceja lejana sube 10 para no tocar el aro
   const cp = (id, x, w) => { const c = nuevo('clipPath', { id }); c.append(nuevo('rect', { x, y: 200, width: w, height: 300 })); define(c); };
   cp('cl-na-cerca', 380, 220); cp('cl-na-lejos', 600, 200);
   const parte = (g, dy) => { if (!g) return; const hijos = [...g.childNodes];
     const cerca = nuevo('g', { 'clip-path': 'url(#cl-na-cerca)' }), lejos = nuevo('g', { transform: `translate(0 ${dy}) translate(600 0) scale(0.72 1) translate(-600 0)` }), li = nuevo('g', { 'clip-path': 'url(#cl-na-lejos)' });
     for (const k of hijos) { cerca.append(k.cloneNode(true)); li.append(k); } lejos.append(li); g.append(cerca, lejos); };
   parte($('#na-gafas'), 0);
-  svg.querySelectorAll('[id^="na-cejas-"]').forEach(g => parte(g, -7));
+  svg.querySelectorAll('[id^="na-cejas-"]').forEach(g => parte(g, -10));
+  // franja de abajo (bajo la raya de y 920, estaba vacía; persona, 21-dic): el borde de la mesa del despacho, en madera
+  // como en las escenas, con penumbra bajo el canto
+  { const borde = [...svg.querySelectorAll('path')].find(e => (e.getAttribute('d') || '').startsWith('M48 920H1872'));
+    if (borde) { grad('cl-intro-mesa', [[0, '#4a3020', .35], [.35, '#4a3020', 0]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+      const m = nuevo('g'); m.dataset.color = 1;
+      m.append(nuevo('rect', { x: 0, y: 920, width: 1920, height: 160, fill: P.mesaFrente }), nuevo('rect', { x: 0, y: 920, width: 1920, height: 160, fill: 'url(#cl-intro-mesa)' }));
+      borde.before(m); borde.setAttribute('d', 'M0 920H1920'); } }
   const h = $('#na-cabeza');
   if (h) { mapa(h, { '#ffffff': G.piel, '#fff': G.piel }, '[id*="-boca-"], [id*="-ojos"], [id*="gafas"]'); mapa($('#na-pelo'), { [LINEA]: G.pelo }); sombraPropia(h, [-10, -6], .22); }
 }

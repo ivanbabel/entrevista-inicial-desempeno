@@ -24,7 +24,7 @@ function maquetar(Lm) {
   const marca = (cue, html) => { const k = lista.length; lista.push(cue); return html.replace(/^<(\w+)/, `<$1 data-k="${k}"`); };
   const tarjeta = (it, n, extra = '') => marca(it.cue, `<div class="tarjeta oculto ${it.tipo || ''} ${extra}">${n ? `<span class="n">${n}</span>` : ''}${ico(it.icono)}` +
     (it.tipo === 'no' || it.tipo === 'si' ? `<div><span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}</div>`
-      : it.d?.[2] === 'antes' ? `<span class="d">${cap(it.d[1])}</span><span class="t">${it.t}</span>` : `<span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}`) + '</div>');
+      : it.d?.[2] === 'antes' ? `<p class="txt"><span class="d">${cap(it.d[1])}</span> <span class="t">${it.t}</span></p>`   /* 21-dic: una sola frase, seguida */ : `<span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}`) + '</div>');
   const P = {
     columnas: (g) => `<div class="cols" style="--n:${g.items.length}">${g.items.map((it, i) => tarjeta(it, i + 1)).join('')}</div>`,
     proceso: (g) => `<div class="cols proceso" style="--plantilla:${g.items.map(() => 'minmax(0,1fr)').join(' auto ')}">` +
@@ -34,7 +34,7 @@ function maquetar(Lm) {
       marca(g.resultado.cue, `<div class="baja oculto">${BAJA}${g.resultado.d ? `<span class="enlace">${g.resultado.d[1]}</span>` : ''}</div>`) +
       tarjeta({ ...g.resultado, d: null }, 0, 'resultado'),
     filas: (g) => `<div class="filas">${g.items.map((it, i) => marca(it.cue, `<div class="fila oculto"><span class="num">${i + 1}</span><div class="tarjeta">` +
-      `<div>${it.d?.[2] === 'antes' ? `<span class="d">${cap(it.d[1])}</span><span class="t">${it.t}</span>` : `<span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}`}</div>${ico(it.icono)}</div></div>`)).join('')}</div>`,
+      `<div>${it.d?.[2] === 'antes' ? `<p class="txt"><span class="d">${cap(it.d[1])}</span> <span class="t">${it.t}</span></p>`   /* 21-dic: una sola frase, seguida */ : `<span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}`}</div>${ico(it.icono)}</div></div>`)).join('')}</div>`,
     anillo: (g) => {
       const punto = (it, i) => marca(it.cue, `<div class="punto oculto">${ico(it.icono)}<div><span class="nn">0${i + 1}</span> <span class="t">${cap(it.t)}</span>${it.d ? `<br><span class="d">${cap(it.d[1])}</span>` : ''}</div></div>`);
       const m = Math.ceil(g.items.length / 2);
@@ -117,6 +117,16 @@ export function crearIntro() {
       // 21-dic (persona): Guadalupe narra las 4 introducciones con su voz y su dibujo
       Pj = personaje(svg, 'na', { reducir });
       Pj.expresion({ boca: 'cerrada', cejas: 'neutra', parpados: 'ninguno' });
+      // 21-dic: al señalar, el brazo pasa POR DELANTE de la pizarra (el texto va en una capa HTML encima del dibujo): una
+      // segunda capa SVG, encima del texto, repite solo la pose «senala» recortada a la zona de la pizarra
+      const sn = svg.querySelector('#na-cuerpo-senala');
+      if (sn) {
+        const M = svg.getScreenCTM()?.inverse().multiply(sn.parentNode.getScreenCTM());
+        const vb = svg.getAttribute('viewBox');
+        raiz.insertAdjacentHTML('beforeend', `<svg class="v3-delante" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          <defs><clipPath id="cl-delante"><rect x="700" y="0" width="1220" height="918"/></clipPath></defs>
+          <g clip-path="url(#cl-delante)"><g transform="${M ? `matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})` : ''}"><use href="#na-cuerpo-senala"/></g></g></svg>`);
+      }
       // zona útil de la pizarra, en % del lienzo
       const vb = svg.viewBox.baseVal, area = svg.querySelector('#pizarra-area')?.getBBox() ?? { x: 690, y: 152, width: 1128, height: 662 };
       Object.assign(piz.style, { left: (area.x - vb.x) / vb.width * 100 + '%', top: (area.y - vb.y) / vb.height * 100 + '%',
@@ -143,8 +153,15 @@ export function crearIntro() {
         if (ver !== h.vis) { h.vis = ver; h.el.classList.toggle('oculto', !ver); h.el.classList.toggle('entra', ver && reproduciendo && !reducir()); }
       }
       rotulo.classList.toggle('fuera', !(t < 3.2));
-      const g = gestos.some(([a, b]) => t >= a && t < b) ? 'explica' : 'reposo';
+      // 21-dic (persona): señala la pizarra cuando aparece una tarjeta o un punto (2,4 s), y mira unas veces a cámara
+      // («como si se lo dijera a quien lo ve») y otras a la pizarra: al señalar, al cambiar de lámina y en un tramo de
+      // cada 8 s. Brazo de Open Peeps (PointingFingerWB), ver tools/narradora-senala.cjs
+      const senala = horario.some(h => h.t <= t && t < h.t + 2.4);
+      const g = senala ? 'senala' : gestos.some(([a, b]) => t >= a && t < b) ? 'explica' : 'reposo';
       if (g !== this._g) { this._g = g; Pj.gesto(g, 600); }
+      const t0 = laminas[L] ? ini[laminas[L].cue] - .2 : -99;
+      const aPizarra = senala || (t - t0 >= 0 && t - t0 < 1.6) || (t % 8 >= 5.5);
+      if (aPizarra !== this._m) { this._m = aPizarra; aPizarra ? Pj.mira(6, -2, 300) : Pj.mira(-6, 0, 300); }
       Pj.labios(palabras, reproduciendo ? t : -99);
     },
     sinCue() { return ''; },

@@ -122,3 +122,13 @@
   .ficha { position: static; padding: 8px; background: var(--color-superficie); }
   .ficha__caja { font-size: .9rem; max-height: none; }
 }
+
+/* 21-dic (persona: «el texto de los mapas no me gusta que tenga negrita; el mismo tamaño y bien interlineado todos los
+   textos que formen parte de la explicación»): las frases de tarjetas, filas, puntos, aro y enlaces van en Montserrat
+   normal, al mismo tamaño y con interlineado 1,4. El título de la lámina, la frase resumen y las cabeceras no cambian */
+.pizarra .tarjeta .t, .pizarra .tarjeta .d, .pizarra .punto .t, .pizarra .punto .d, .pizarra .aro > div,
+.pizarra .flecha .enlace, .pizarra .baja .enlace, .pizarra .ciclo2 .vuelta span {
+  font-weight: 400; font-size: 1em; line-height: 1.4; }
+.pizarra .tarjeta { gap: .15em; }
+.pizarra .txt { margin: 0; }   /* frase partida en dos trozos («antes»): se lee de corrido */
+.v3-delante { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }   /* brazo que señala, delante del texto de la pizarra */
