@@ -72,19 +72,23 @@ export function laminasDe(id) { return PIZARRA[id] || []; }
 export function crearIntro() {
   // brazo de la pose «senala» (su grupo recortado na-sn-der): giro alrededor del hombro, en coordenadas de peep. Se anima
   // el atributo, no con WAAPI, para que lo repita también la copia <use> de la capa .v3-delante
-  let brazo = null, giroId = 0;   // brazo: todos los grupos del brazo (el dibujo y las copias del color: piel, sombras)
+  let brazo = null, relleno = null, giroId = 0;
+  // 21-dic (revisión visual): en reposo el brazo queda 12° por debajo del dibujo original, para que el índice señale el
+  // borde de la tarjeta sin tapar el texto
+  const REPOSO_BRAZO = 12;   // brazo: todos los grupos del brazo (el dibujo y las copias del color: piel, sombras)
   const giraBrazo = (desde, hasta, ms, fin) => {
-    const pon = (v) => brazo?.forEach(b => v === null ? b.removeAttribute('transform') : b.setAttribute('transform', v));
-    if (!brazo?.length || reducir()) { pon(null); fin?.(); return; }
+    const pon = (v, a = 0) => { brazo?.forEach(b => v === null ? b.removeAttribute('transform') : b.setAttribute('transform', v));
+      relleno?.forEach(r => { r.style.display = a > 8 ? '' : 'none'; }); };   // relleno del hombro: solo con el brazo bajado más de 8°
+    if (!brazo?.length || reducir()) { pon(`rotate(${hasta} 700 640)`, hasta); fin?.(); return; }
     const yo = ++giroId, t0 = performance.now();
     const paso = (ahora) => {
       if (yo !== giroId) return;
       const k = Math.min(1, (ahora - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
       const a = desde + (hasta - desde) * e;
-      pon(Math.abs(a) < .01 ? null : `rotate(${a.toFixed(2)} 700 640)`);
+      pon(`rotate(${a.toFixed(2)} 700 640)`, a);
       if (k < 1) requestAnimationFrame(paso); else fin?.();
     };
-    pon(`rotate(${desde} 700 640)`); requestAnimationFrame(paso);
+    pon(`rotate(${desde} 700 640)`, desde); requestAnimationFrame(paso);
   };
   let raiz, svg, piz, rotulo, Pj, laminas = [], ini = {}, actual = -1, horario = [], partes, palabras = [], ro, gestos = [];
 
@@ -136,7 +140,9 @@ export function crearIntro() {
       // 21-dic: al señalar, el brazo pasa POR DELANTE de la pizarra (el texto va en una capa HTML encima del dibujo): una
       // segunda capa SVG, encima del texto, repite solo la pose «senala» recortada a la zona de la pizarra
       const sn = svg.querySelector('#na-cuerpo-senala');
-      brazo = sn ? [...sn.querySelectorAll('[data-brazo]')] : null;
+      // en todo el dibujo, no solo en la pose: las sombras del color guardan copias de la pose en máscaras de <defs>
+      brazo = sn ? [...svg.querySelectorAll('[data-brazo]')] : null; relleno = sn ? [...svg.querySelectorAll('[data-giro]')] : null;
+      brazo?.forEach(b => b.setAttribute('transform', `rotate(${REPOSO_BRAZO} 700 640)`)); relleno?.forEach(r => { r.style.display = ''; });
       if (sn) {
         const M = svg.getScreenCTM()?.inverse().multiply(sn.parentNode.getScreenCTM());
         const vb = svg.getAttribute('viewBox');
@@ -177,10 +183,10 @@ export function crearIntro() {
       const g = senala ? 'senala' : gestos.some(([a, b]) => t >= a && t < b) ? 'explica' : 'reposo';
       if (g !== this._g) {
         // 21-dic (persona: «el efecto raro al levantar el brazo… que se vea más orgánico»): el brazo sube girando desde el
-        // hombro (14°, 0,34 s) y baja igual (0,22 s) antes de volver a la pose de reposo, en vez de aparecer de golpe
+        // hombro (de 22° a 12°, 0,36 s) y baja igual (0,22 s) antes de volver a la pose de reposo, en vez de aparecer de golpe
         const antes = this._g; this._g = g;
-        if (g === 'senala') { Pj.gesto(g, 600); giraBrazo(14, 0, 340); }
-        else if (antes === 'senala' && brazo?.length && !reducir()) giraBrazo(0, 14, 220, () => { if (this._g === g) Pj.gesto(g, 600); });
+        if (g === 'senala') { Pj.gesto(g, 600); giraBrazo(22, REPOSO_BRAZO, 360); }
+        else if (antes === 'senala' && brazo?.length && !reducir()) giraBrazo(REPOSO_BRAZO, 22, 220, () => { if (this._g === g) Pj.gesto(g, 600); });
         else Pj.gesto(g, 600);
       }
       const t0 = laminas[L] ? ini[laminas[L].cue] - .2 : -99;
