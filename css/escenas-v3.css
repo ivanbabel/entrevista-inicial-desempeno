@@ -61,6 +61,8 @@
 .pizarra .grupos { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: safe center; gap: .7em; min-height: 0; }
 .pizarra .grupo { display: flex; flex-direction: column; align-items: center; gap: .45em; }
 .pizarra .cabecera { margin: 0; padding: .35em 1.1em; background: var(--color-primario); color: var(--color-fondo); border-radius: 999px; font-weight: 700; text-align: center; text-wrap: balance; max-width: 92%; }
+/* 22-dic: player.css oculta la .cabecera de la web en el reproductor y se llevaba también las de la pizarra */
+body[data-pantalla] .pizarra .cabecera { display: block; margin-bottom: .4em; }
 .pizarra .ico { width: 2.3em; height: 2.3em; color: var(--color-primario); flex: none; }
 .pizarra .tarjeta { position: relative; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .3em; padding: .7em .6em .6em;
   background: var(--v3-pizarra-tarjeta); border: 1.5px solid var(--v3-linea); border-radius: .8em; text-align: center; overflow-wrap: break-word; hyphens: auto; }
@@ -93,7 +95,7 @@
 .pizarra .fila .tarjeta > div { flex: 1; display: flex; flex-direction: column; gap: .15em; }
 .pizarra .anillo { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1em; align-items: center; }
 .pizarra .anillo .lado { display: flex; flex-direction: column; gap: .55em; }
-.pizarra .aro { width: 11em; height: 11em; border-radius: 50%; border: 1.1em solid var(--color-primario); box-sizing: border-box; display: grid; place-items: center; text-align: center; }
+.pizarra .aro { width: 12.4em; height: 12.4em; border-radius: 50%; border: 1em solid var(--color-primario); box-sizing: border-box; display: grid; place-items: center; text-align: center; }
 .pizarra .aro > div { display: flex; flex-direction: column; align-items: center; gap: .15em; font-weight: 700; font-size: .8em; max-width: 7.6em; line-height: 1.1; overflow-wrap: normal; }
 .pizarra .aro .ico { width: 2em; height: 2em; }
 .pizarra .punto { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5em; align-items: center; }

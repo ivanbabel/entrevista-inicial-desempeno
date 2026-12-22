@@ -59,16 +59,20 @@ function prendaOscura(g, color, radio = 10, recorte = null) {
   const bb = g.getBBox(); if (!bb.width) return;
   const id = `cl-mk-${++n}`, fid = `cl-ero-${n}`;
   const f = nuevo('filter', { id: fid, x: bb.x - 50, y: bb.y - 50, width: bb.width + 100, height: bb.height + 100, filterUnits: 'userSpaceOnUse' });
-  f.append(nuevo('feMorphology', { operator: 'erode', radius: radio })); define(f);
+  // 22-dic: en vez de erosionar con núcleo cuadrado (esquinas a escuadra en los dedos y mangas), desenfoque y umbral: la
+  // prenda queda metida ~10 con las esquinas redondeadas, y las líneas de menos de ~25 no dejan hilos de color dentro
+  const sg = radio * .7, u = .9236, ct = nuevo('feComponentTransfer');
+  for (const c of 'RGB') ct.append(nuevo('feFunc' + c, { type: 'linear', slope: 16, intercept: .5 - 16 * u }));
+  f.setAttribute('color-interpolation-filters', 'sRGB'); f.append(nuevo('feGaussianBlur', { stdDeviation: sg }), ct); define(f);
   const mk = nuevo('mask', { id, maskUnits: 'userSpaceOnUse', x: bb.x - 50, y: bb.y - 50, width: bb.width + 100, height: bb.height + 100 });
   const c = copia(g); recolor(c, (fi) => esNegro(fi) ? '#fff' : '#000', (st) => esNegro(st) ? '#fff' : '#000');   // los trazos negros también son «negro del dibujo» (antes abrían huecos negros en la prenda)
-  const w = nuevo('g', { filter: `url(#${fid})` }); w.append(c); mk.append(w); define(mk);
+  const w = nuevo('g', { filter: `url(#${fid})` }); w.append(nuevo('rect', { x: bb.x - 50, y: bb.y - 50, width: bb.width + 100, height: bb.height + 100, fill: '#000' }), c); mk.append(w); define(mk);
   const r = nuevo('rect', { x: bb.x, y: bb.y, width: bb.width, height: bb.height, fill: color, mask: `url(#${id})` });
   if (recorte) { const cid = `cl-rc-${n}`; const cp = nuevo('clipPath', { id: cid }); cp.append(nuevo('path', { d: recorte, transform: 'translate(932 0) scale(-1 1)' })); define(cp); r.setAttribute('clip-path', `url(#${cid})`); }
   r.dataset.color = 1; g.append(r);
 }
 // 2. Sombra propia en media luna (luz de arriba a la izquierda): silueta menos la silueta corrida hacia la luz
-function sombraPropia(g, d = [-18, -12], opac = .26, color = '#5a3b2c', fino = 0) {
+function sombraPropia(g, d = [-16, -10], opac = .2, color = '#5a3b2c', fino = 0) {
   const bb = g.getBBox(); if (!bb.width) return;
   const id = `cl-sh-${++n}`, fid = `cl-bl-${n}`;
   const f = nuevo('filter', { id: fid, x: bb.x - 60, y: bb.y - 60, width: bb.width + 120, height: bb.height + 120, filterUnits: 'userSpaceOnUse' });
@@ -98,6 +102,30 @@ const mapa = (raiz, m, excluir = '') => raiz && raiz.querySelectorAll('[fill]').
 });
 const rellena = (g, m) => recolor(g, (fi) => m[fi] || null, null);
 
+// 6. Bocas abiertas y cejas (22-dic). Las bocas «a», «e», «o» y «risa» eran solo línea (por dentro se veía la piel) y la
+// «a» tenía las comisuras abiertas: se redibujan en su mismo sitio y tamaño, con interior, dientes y lengua. Las cejas
+// «arriba» acababan en gancho sobre el aro de las gafas: son las neutras, más altas
+function caras(svg, P) {
+  const visible = (e, f) => { const v = e.style.display; e.style.display = ''; const r = f(); e.style.display = v; return r; };
+  const FORMAS = {
+    a: ['M-.8 .12Q0 -.04 .8 .12C.9 .62 .5 1 0 1C-.5 1 -.9 .62 -.8 .12Z', .27, .3], e: ['M-.9 .16Q0 .04 .9 .16C.9 .66 .5 .94 0 .94C-.5 .94 -.9 .66 -.9 .16Z', .42, 0],
+    o: ['M0 .02C.62 .02 .8 .3 .8 .52C.8 .8 .5 1 0 1C-.5 1 -.8 .8 -.8 .52C-.8 .3 -.62 .02 0 .02Z', 0, .3], risa: ['M-.95 .05Q0 .3 .95 .05C.9 .65 .5 1 0 1C-.5 1 -.9 .65 -.95 .05Z', .38, .26] };
+  for (const [v, [d, dientes, lengua]] of Object.entries(FORMAS)) {
+    const g = svg.querySelector(`#${P}-boca-${v}`); if (!g) continue;
+    const b = visible(g, () => g.getBBox()); if (!b.width) continue;
+    const w = b.width / 2 * (v === 'a' ? .76 : .94), h = b.height * (v === 'a' ? .84 : .94), cx = b.x + b.width / 2, cy = b.y + b.height * .03;
+    const esc = d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${(cx + x * w).toFixed(2)} ${(cy + y * h).toFixed(2)}`);
+    const id = `cl-boca-${++n}`, cp = nuevo('clipPath', { id }); cp.append(nuevo('path', { d: esc })); define(cp);
+    const dentro = nuevo('g', { 'clip-path': `url(#${id})` });
+    dentro.append(nuevo('rect', { x: b.x, y: b.y, width: b.width, height: b.height + 2, fill: '#6e2b2b' }));
+    if (lengua) dentro.append(nuevo('ellipse', { cx, cy: cy + h * 1.02, rx: w * .55, ry: h * lengua, fill: '#d9776f' }));
+    if (dientes) dentro.append(nuevo('rect', { x: b.x, y: b.y, width: b.width, height: h * dientes + b.height * .03, fill: '#fffaf2' }));
+    g.replaceChildren(dentro, nuevo('path', { d: esc, fill: 'none', stroke: LINEA, 'stroke-width': (svg.querySelector(`#${P}-boca-e`) ? Math.max(b.width * .085, 2.6) : 3).toFixed(2), 'stroke-linejoin': 'round' }));
+  }
+  const ne = svg.querySelector(`#${P}-cejas-neutra`), ar = svg.querySelector(`#${P}-cejas-arriba`);
+  if (ne && ar) { const alto = visible(ne, () => ne.getBBox()).width * .075; const c = nuevo('g', { transform: `translate(0 ${-alto.toFixed(1)})` });
+    for (const k of ne.childNodes) c.append(k.cloneNode(true)); sinIds(c); ar.replaceChildren(c); }
+}
 export function colorea(svg) {
   const $ = (s) => svg.querySelector(s);
   DEFS = nuevo('defs'); svg.insertBefore(DEFS, svg.firstChild);
@@ -105,6 +133,7 @@ export function colorea(svg) {
   // ---------- Fondo ----------
   for (const e of $('#fondo')?.children || []) { const f = (e.getAttribute('fill') || '').toLowerCase();
     const m = { '#ffffff': P.pared, '#fff': P.pared, '#f5f4f2': P.zocalo, '#eae8e4': P.paredSombra, '#e7e4df': P.suelo }[f]; if (m) e.setAttribute('fill', m); }
+  $('#ventana')?.querySelectorAll('rect[fill="#eae8e4"]').forEach(e => { if (+e.getAttribute('height') < 10) e.setAttribute('fill', P.paredSombra); });   // sombra bajo el alféizar (salía verde, como el campo)
   mapa($('#ventana'), { '#f5f4f2': P.cristal, '#ffffff': P.marcoVentana, '#eae8e4': P.campo });
   mapa($('#estanteria'), { '#f5f4f2': P.estanteria, '#ffffff': P.estanteriaFondo, '#eae8e4': P.estanteria });
   $('#estanteria')?.querySelectorAll('rect').forEach((r, i) => {
@@ -117,6 +146,7 @@ export function colorea(svg) {
     if (f === '#eae8e4' || f === '#e7e4df' || f === '#6d665f') e.setAttribute('fill', P.azulejo[i % 3]);
   });
   for (const id of ['#puerta', '#puerta-abierta']) mapa($(id), { '#f5f4f2': P.puertaMarco, '#ffffff': P.puerta, '#eae8e4': P.puertaPanel });
+  $('#puerta rect[x="1484"]')?.setAttribute('fill', '#fbf7ef'); $('#puerta rect[x="1491"]')?.setAttribute('fill', '#e9e0cf');   // interruptor: blanco, no madera
   mapa($('#planta'), { '#eae8e4': P.hojaFondo, '#ffffff': P.hoja, '#f5f4f2': P.maceta, '#e7e4df': P.maceta });
   for (const id of ['#silla-guadalupe', '#silla-gonzaga']) mapa($(id), { '#ffffff': P.sillaClara, '#f5f4f2': P.silla, '#eae8e4': P.sillaSombra, '#d6d3cd': P.sillaSombra });
   for (const id of ['#silla-guadalupe', '#silla-gonzaga']) $(id)?.querySelectorAll('[stroke="#d6d3cd"]').forEach(e => e.setAttribute('stroke', P.sillaSombra));
@@ -131,39 +161,30 @@ export function colorea(svg) {
   // cuerpos de Guadalupe: americana, piel del cuello y de la mano, blusa
   for (const pose of $('#g-cuerpo')?.children || []) {
     if (!pose.id) continue;
-    pose.querySelectorAll('path[d="M40 1000H225V1190H40Z"]').forEach(e => {   // bajo de la americana hasta la mesa
-      e.setAttribute('fill', G.ropa); e.setAttribute('d', 'M52 1000H225V1190H52Z');   // borde izquierdo bajo el contorno, no fuera
-      if (/papel/.test(pose.id)) { e.setAttribute('d', 'M64 1000L66 1069L88 1106L108 1122L110 1175H225V1000Z');
-        e.after(nuevo('path', { d: 'M106 1120L110 1172', fill: 'none', stroke: LINEA, 'stroke-width': 14, 'stroke-linecap': 'round' })); }
-    });
-    rellena(pose, { 'var(--pp-ropa)': G.ropa });
-    // parches blancos pequeños (tapan restos junto al bajo de la americana): color de la americana; el portapapeles no
-    pose.querySelectorAll('[fill="#fff"],[fill="#ffffff"]').forEach(e => { if (e.closest('mask,clipPath,defs')) return; const b = e.getBBox(); if (b.width * b.height < 12000) e.setAttribute('fill', G.ropa); });
-    const polis = [PIEL_G.cuello]; if (/explica/.test(pose.id)) polis.push(PIEL_G.explica); if (/papel/.test(pose.id)) polis.push(PIEL_G.papel);
+    rellena(pose, { 'var(--pp-ropa)': G.ropa, 'var(--pp-piel)': G.piel });
+    const polis = [PIEL_G.cuello];   // (22-dic) las manos llevan ya su relleno de piel: tools/silueta-mano.cjs
     zona(pose, polis, (fi) => fi === G.ropa ? G.piel : null);
     prendaOscura(pose, G.oscura);
-    sombraPropia(pose, undefined, undefined, undefined, 14);
+    sombraPropia(pose);
   }
   // cuerpos de Gonzaga sentado: el relleno claro es piel; camiseta azul
   for (const pose of $('#x-cuerpo')?.children || []) {
     if (!pose.id) continue;
-    rellena(pose, { 'var(--pp-ropa)': X.piel, '#fff': X.piel, '#ffffff': X.piel });
-    prendaOscura(pose, X.oscura);
-    // «palmas»: bajo el codo que mira a Guadalupe, la camiseta es estrecha y la máscara erosionada la dejaba negra (persona)
-    if (/palmas/.test(pose.id)) { const m = pose.querySelector('g[transform*="scale(-1 1)"]'); const t = nuevo('path', { d: 'M630 1120H671V1200H630Z', fill: X.oscura }); t.dataset.color = 1; m?.append(t); }
-    sombraPropia(pose, undefined, undefined, undefined, 14);
+    rellena(pose, { 'var(--pp-ropa)': X.piel, 'var(--pp-piel)': X.piel, '#fff': X.piel, '#ffffff': X.piel });
+    prendaOscura(pose, X.oscura, /cruzados/.test(pose.id) ? 13 : 10);   // los contornos de ArmsCrossed son más gruesos
+    sombraPropia(pose);
   }
   // Gonzaga de pie: piel, camiseta azul y pantalón (todo lo que queda bajo el bajo de la camiseta, menos la mano)
   for (const pose of $('#xp-cuerpo')?.children || []) {
     if (!pose.id) continue;
-    rellena(pose, { 'var(--pp-ropa)': X.piel, '#fff': X.piel, '#ffffff': X.piel });
+    rellena(pose, { 'var(--pp-ropa)': X.piel, 'var(--pp-piel)': '#c98f6b', '#fff': X.piel, '#ffffff': X.piel });
     const id = `cl-cp-${++n}`; const cp = nuevo('clipPath', { id });
-    cp.append(nuevo('path', { d: 'M-400 1456H1400V3400H-400Z M250 1456L527 1456L527 1572L500 1580L470 1597L440 1614L408 1597L348 1537L286 1462Z', 'clip-rule': 'evenodd', 'fill-rule': 'evenodd', transform: 'translate(932 0) scale(-1 1)' })); define(cp);
+cp.append(nuevo('path', { d: 'M-400 1456H1400V3400H-400Z', transform: 'translate(932 0) scale(-1 1)' })); define(cp);
     const c = copia(pose); recolor(c, (fi) => fi === X.piel ? X.pantalon : null, null);
     const w = nuevo('g', { 'clip-path': `url(#${id})` }); w.append(c); w.dataset.color = 1; pose.append(w);
     prendaOscura(pose, X.oscura, 10, 'M-400 -400H1400V1478H-400Z');
     prendaOscura(pose, X.zapato, 10, 'M-400 1478H1400V3400H-400Z');
-    sombraPropia(pose, undefined, undefined, undefined, 14);
+    sombraPropia(pose);
   }
   // cabezas: cara en piel, pelo y barba en su color, sombra propia
   const cabeza = (sel, c, pelo) => {
@@ -172,6 +193,7 @@ export function colorea(svg) {
     for (const p of pelo) mapa($(p), { [LINEA]: c.pelo });
     sombraPropia(h, [-10, -6], .22);
   };
+  for (const P of ['g', 'x', 'xp']) caras(svg, P);
   cabeza('#g-cabeza', G, ['#g-pelo']);
   cabeza('#x-cabeza', X, ['#x-pelo', '#x-barba']);
   cabeza('#xp-cabeza', X, ['#xp-pelo', '#xp-barba']);
@@ -231,6 +253,7 @@ export function coloreaIntro(svg) {
   // fondo: pared, zócalo y suelo
   for (const e of $('#fondo')?.children || []) { if (e.tagName === 'g') continue; const f = (e.getAttribute('fill') || '').toLowerCase();
     const m = { '#ffffff': P.pared, '#fff': P.pared, '#f5f4f2': P.zocalo, '#eae8e4': P.paredSombra, '#e7e4df': P.suelo }[f]; if (m) e.setAttribute('fill', m); }
+  $('#ventana')?.querySelectorAll('rect[fill="#eae8e4"]').forEach(e => { if (+e.getAttribute('height') < 10) e.setAttribute('fill', P.paredSombra); });   // sombra bajo el alféizar (salía verde, como el campo)
   mapa($('#ventana'), { '#f5f4f2': P.cristal, '#ffffff': P.marcoVentana, '#eae8e4': P.campo });
   mapa($('#azulejo'), { '#ffffff': P.azulejoFondo, '#f5f4f2': P.azulejoMarco });
   $('#azulejo')?.querySelectorAll('path,polygon,circle,rect').forEach((e, i) => {
@@ -242,7 +265,7 @@ export function coloreaIntro(svg) {
   // narradora: cuerpo (americana = relleno claro, blusa = negro del dibujo)
   for (const pose of $('#na-cuerpo')?.children || []) {
     if (!pose.id) continue;
-    rellena(pose, { 'var(--pp-ropa)': G.ropa, '#ffffff': G.ropa, '#fff': G.ropa });
+    rellena(pose, { 'var(--pp-ropa)': G.ropa, 'var(--pp-piel)': G.piel, '#ffffff': G.ropa, '#fff': G.ropa });
     {   // cuello y escote en piel (y la mano que señala): polígonos en coordenadas del lienzo, llevados a las de la pose
       const oculta = pose.style.display === 'none'; if (oculta) pose.style.display = '';
       const M = svg.getScreenCTM().inverse().multiply(pose.getScreenCTM()).inverse();
@@ -256,7 +279,7 @@ export function coloreaIntro(svg) {
       const w = nuevo('g', { 'clip-path': `url(#${id})` }); w.append(c); w.dataset.color = 1; pose.append(w);
     }
     prendaOscura(pose, G.oscura);
-    sombraPropia(pose, undefined, undefined, undefined, 14);
+    sombraPropia(pose);
   }
   // gafas en tres cuartos, como en las escenas (montar-cuerpos-escena.cjs): cristal lejano y su ceja al 72 % desde el
   // puente (x 600 en las coordenadas de la cabeza); la ceja lejana sube 10 para no tocar el aro
@@ -267,6 +290,7 @@ export function coloreaIntro(svg) {
     for (const k of hijos) { cerca.append(k.cloneNode(true)); li.append(k); } lejos.append(li); g.append(cerca, lejos); };
   parte($('#na-gafas'), 0);
   svg.querySelectorAll('[id^="na-cejas-"]').forEach(g => parte(g, CEJA_LEJANA));
+  caras(svg, 'na');
   // franja de abajo (bajo la raya de y 920, estaba vacía; persona, 21-dic): el borde de la mesa del despacho, en madera
   // como en las escenas, con penumbra bajo el canto
   { const borde = [...svg.querySelectorAll('path')].find(e => (e.getAttribute('d') || '').startsWith('M48 920H1872'));

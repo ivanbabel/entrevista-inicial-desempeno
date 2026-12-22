@@ -35,7 +35,7 @@ export function planos(svg) {
   const $ = (s) => svg.querySelector(s);
   const vb0 = svg.viewBox.baseVal, TODO = [vb0.x, vb0.y, vb0.width, vb0.height];
   const caja = (sel) => $(sel).getBBox();
-  const plano = (id, ancho = 1000, arriba = .22) => { const b = caja(`#${id}-cabeza`), h = ancho * 9 / 16, cx = b.x + b.width / 2 + (id === 'g' ? 60 : -60); return [cx - ancho / 2, b.y - h * arriba, ancho, h]; };
+  const plano = (id, ancho = 1000, arriba = .22) => { const b = caja(`#${id}-cabeza`), h = ancho * 9 / 16, cx = b.x + b.width / 2 + (id === 'g' ? 20 : -60)   /* 22-dic: con 60 asomaban por la derecha los dedos de Gonzaga */ ; return [cx - ancho / 2, b.y - h * arriba, ancho, h]; };
   const dos = (() => { const bg = caja('#g-cabeza'), bx = caja('#x-cabeza'); const x0 = Math.min(bg.x, bx.x) - 230, x1 = Math.max(bg.x + bg.width, bx.x + bx.width) + 230, w = x1 - x0, h = w * 9 / 16; return [x0, Math.min(bg.y, bx.y) - h * .16, w, h]; })();
   const pc = (() => { const b = caja('#monitor-seda'), w = 820, h = w * 9 / 16; return [b.x + b.width / 2 - w * .55, b.y + b.height * .45 - h * .5, w, h]; })();
   return { todo: TODO, dos, g: plano('g'), x: plano('x'), gp: plano('g', 1000, .02), pc };

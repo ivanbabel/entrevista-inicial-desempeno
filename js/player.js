@@ -102,6 +102,7 @@ export class Player {
   }
 
   async _finParte() {
+    if (!this.seg) return;   // 22-dic: el audio acabó justo mientras se cargaba otro capítulo
     const p = this.partes[this.idx]; if (!p) return;
     if (p.decisionAlFinal && !this.decisionRespondida(p.decisionAlFinal)) {
       this.pausar(); this.pintar();

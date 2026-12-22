@@ -26,7 +26,7 @@ function maquetar(Lm) {
     (it.tipo === 'no' || it.tipo === 'si' ? `<div><span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}</div>`
       : it.d?.[2] === 'antes' ? `<p class="txt"><span class="d">${cap(it.d[1])}</span> <span class="t">${it.t}</span></p>`   /* 21-dic: una sola frase, seguida */ : `<span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}`) + '</div>');
   const P = {
-    columnas: (g) => `<div class="cols" style="--n:${g.items.length}">${g.items.map((it, i) => tarjeta(it, i + 1)).join('')}</div>`,
+    columnas: (g, d = 0) => `<div class="cols" style="--n:${g.items.length}">${g.items.map((it, i) => tarjeta(it, d + i + 1)).join('')}</div>`,
     proceso: (g) => `<div class="cols proceso" style="--plantilla:${g.items.map(() => 'minmax(0,1fr)').join(' auto ')}">` +
       g.items.map((it, i) => (i ? marca(it.cue, `<div class="flecha oculto">${g.enlaces?.[i - 1] ? `<span class="enlace">${g.enlaces[i - 1][1]}</span>` : ''}${FLECHA}</div>`) : '') + tarjeta(it, i + 1)).join('') + '</div>',
     contraste: (g) => `<div class="cols" style="--n:2">${g.items.map(it => tarjeta(it)).join('')}</div>`,
@@ -50,7 +50,8 @@ function maquetar(Lm) {
           `<span>${ico(g.centro.icono)}${cap(g.centro.t)}</span></div>`) + '</div>'; },
   };
   let html = `<h2>${cap(Lm.titulo[1])}</h2>` + (Lm.resumen ? marca(Lm.resumen[0], `<p class="resumen oculto">${cap(Lm.resumen[1])}</p>`) : '') + '<div class="grupos">';
-  for (const g of Lm.grupos) html += '<div class="grupo">' + (g.cabecera ? marca(g.cabecera[0], `<p class="cabecera oculto">${cap(g.cabecera[1])}</p>`) : '') + P[g.plantilla](g) + '</div>';
+  let num = 0;   // 22-dic: un grupo sin cabecera propia sigue la numeración del anterior (salía 1-2 y otra vez 1-2)
+  for (const g of Lm.grupos) { if (g.cabecera) num = 0; html += '<div class="grupo">' + (g.cabecera ? marca(g.cabecera[0], `<p class="cabecera oculto">${cap(g.cabecera[1])}</p>`) : '') + P[g.plantilla](g, num) + '</div>'; num += g.items?.length || 0; }
   html += '</div>' + (Lm.cierre ? marca(Lm.cierre[0], `<p class="cierre oculto">${ico('lightbulb')}<span>${cap(Lm.cierre[1])}</span></p>`) : '');
   return { html, lista };
 }
@@ -70,36 +71,35 @@ export function describirLamina(Lm) {
 export function laminasDe(id) { return PIZARRA[id] || []; }
 
 export function crearIntro() {
-  // brazo de la pose «senala» (su grupo recortado na-sn-der): giro alrededor del hombro, en coordenadas de peep. Se anima
+  // antebrazo de la pose «senala» (data-brazo): giro alrededor del codo, en coordenadas de peep. Se anima
   // el atributo, no con WAAPI, para que lo repita también la copia <use> de la capa .v3-delante
-  let brazo = null, relleno = null, giroId = 0;
-  // 21-dic (revisión visual): en reposo el brazo queda 12° por debajo del dibujo original, para que el índice señale el
-  // borde de la tarjeta sin tapar el texto
-  const REPOSO_BRAZO = 12;
-  // 21-dic (persona: «en el movimiento del brazo hay bug»): por encima de ~17° se abre el hombro y el contorno del brazo
-  // cruza el costado; el giro se queda entre 17° y 12° (comprobado fotograma a fotograma)
-  const GIRO_MAX = 17;   // brazo: todos los grupos del brazo (el dibujo y las copias del color: piel, sombras)
+  let brazo = null, giroId = 0;
+  // 22-dic: el antebrazo gira en el CODO, apoyado en la mesa (antes en el hombro, que se abría): 118° = brazo caído,
+  // escondido tras la mesa e idéntico a la pose de reposo; 32° = señala por debajo de la tarjeta sin tapar el texto.
+  // tools/narradora-senala.cjs v5
+  const REPOSO_BRAZO = 32, GIRO_MAX = 118, CODO = '738 922';   // brazo: el dibujo y las copias del color (sombras)
   const giraBrazo = (desde, hasta, ms, fin) => {
-    const pon = (v, a = 0) => { brazo?.forEach(b => v === null ? b.removeAttribute('transform') : b.setAttribute('transform', v));
-      relleno?.forEach(r => { r.style.display = a > 8 ? '' : 'none'; }); };   // relleno del hombro: solo con el brazo bajado más de 8°
-    if (!brazo?.length || reducir()) { pon(`rotate(${hasta} 700 640)`, hasta); fin?.(); return; }
+    const pon = (a) => brazo?.forEach(b => b.setAttribute('transform', `rotate(${a.toFixed(2)} ${CODO})`));
+    if (!brazo?.length || reducir()) { pon(hasta); fin?.(); return; }
     const yo = ++giroId, t0 = performance.now();
     const paso = (ahora) => {
       if (yo !== giroId) return;
       const k = Math.min(1, (ahora - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      const a = desde + (hasta - desde) * e;
-      pon(`rotate(${a.toFixed(2)} 700 640)`, a);
+      pon(desde + (hasta - desde) * e);
       if (k < 1) requestAnimationFrame(paso); else fin?.();
     };
-    pon(`rotate(${desde} 700 640)`, desde); requestAnimationFrame(paso);
+    pon(desde); requestAnimationFrame(paso);
   };
-  let raiz, svg, piz, rotulo, Pj, laminas = [], ini = {}, actual = -1, horario = [], partes, palabras = [], ro, gestos = [];
+  let cabeMano = null, angulo = 32, raiz, svg, piz, rotulo, Pj, laminas = [], ini = {}, actual = -1, horario = [], partes, palabras = [], ro, gestos = [];
 
   // la letra se reduce hasta que nada se sale de su caja (como en el prototipo)
   const ajusta = () => {
     let k = 1.4; piz.style.setProperty('--k', k);
     const gr = piz.querySelector('.grupos'); if (!gr || !piz.clientHeight) return;
-    const sale = () => piz.scrollHeight > piz.clientHeight + 1 || gr.scrollHeight > gr.clientHeight + 1 || [...piz.querySelectorAll('.aro > div')].some(e => e.scrollWidth > e.clientWidth + 1 || e.offsetHeight > e.parentElement.clientHeight) || [...piz.querySelectorAll('.tarjeta, .punto, .cabecera, .fila')].some(e => e.scrollWidth > e.clientWidth + 1);
+    // 22-dic: ninguna palabra larga («Alcanzables») pegada al borde de su tarjeta; el margen va en la letra (em), no en el ancho
+    const justo = () => [...piz.querySelectorAll('.tarjeta')].some(c => { const r = c.getBoundingClientRect(), m = parseFloat(getComputedStyle(c).fontSize) * .4 * (r.width / (c.offsetWidth || 1));
+      return [...c.querySelectorAll('.t, .d')].some(e => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()].some(q => q.width && (q.left < r.left + m || q.right > r.right - m)); }); });
+    const sale = () => piz.scrollHeight > piz.clientHeight + 1 || gr.scrollHeight > gr.clientHeight + 1 || [...piz.querySelectorAll('.aro > div')].some(e => e.scrollWidth > e.clientWidth + 1 || e.offsetHeight > e.parentElement.clientHeight) || [...piz.querySelectorAll('.tarjeta, .punto, .cabecera, .fila')].some(e => e.scrollWidth > e.clientWidth + 1) || justo();
     while (sale() && k > .6) { k -= .03; piz.style.setProperty('--k', k); }
   };
   const ponLamina = (L, animar) => {
@@ -108,7 +108,11 @@ export function crearIntro() {
     const Lm = laminas[L], { html, lista } = maquetar(Lm);
     piz.innerHTML = html;
     if (animar && !reducir()) piz.firstElementChild.classList.add('entra');
-    ajusta();
+    ajusta(); cabeMano = null;
+    // 22-dic: si Montserrat aún no había cargado, se midió con otra letra y las tarjetas salían cortadas: se repite
+    const mia = piz.firstElementChild;
+    Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(`${w} 20px Montserrat`))).then(() => document.fonts.ready)
+      .then(() => { if (piz.firstElementChild === mia) { ajusta(); cabeMano = null; } }).catch(() => {});
     // horario de aparición: al empezar su frase (no antes de 0,8 s tras la lámina), escalonando los de la misma frase
     const usados = {}, t0 = ini[Lm.cue];
     horario = lista.map((cue, k) => { const n = usados[cue] = (usados[cue] ?? -1) + 1; return { t: Math.max(ini[cue] + .35, t0 + .8) + n * .8, el: piz.querySelector(`[data-k="${k}"]`), vis: false }; });
@@ -144,8 +148,8 @@ export function crearIntro() {
       // segunda capa SVG, encima del texto, repite solo la pose «senala» recortada a la zona de la pizarra
       const sn = svg.querySelector('#na-cuerpo-senala');
       // en todo el dibujo, no solo en la pose: las sombras del color guardan copias de la pose en máscaras de <defs>
-      brazo = sn ? [...svg.querySelectorAll('[data-brazo]')] : null; relleno = sn ? [...svg.querySelectorAll('[data-giro]')] : null;
-      brazo?.forEach(b => b.setAttribute('transform', `rotate(${REPOSO_BRAZO} 700 640)`)); relleno?.forEach(r => { r.style.display = ''; });
+      brazo = sn ? [...svg.querySelectorAll('[data-brazo]')] : null;
+      brazo?.forEach(b => b.setAttribute('transform', `rotate(${REPOSO_BRAZO} ${CODO})`));
       if (sn) {
         const M = svg.getScreenCTM()?.inverse().multiply(sn.parentNode.getScreenCTM());
         const vb = svg.getAttribute('viewBox');
@@ -165,7 +169,7 @@ export function crearIntro() {
       // gestos: «explica» (consulta sus notas) en una de cada tres frases largas, como en el prototipo
       let largas = 0;
       gestos = P.cues.filter(c => (c.fin - c.ini) > 4 && largas++ % 3 === 1).map(c => [c.ini, c.fin - .5]);
-      ro = new ResizeObserver(() => { if (piz.firstChild) ajusta(); }); ro.observe(piz);
+      ro = new ResizeObserver(() => { if (piz.firstChild) { ajusta(); cabeMano = null; } }); ro.observe(piz);
       document.fonts?.ready.then(() => piz.firstChild && ajusta());
       actual = -2;
     },
@@ -182,19 +186,24 @@ export function crearIntro() {
       // 21-dic (persona): señala la pizarra cuando aparece una tarjeta o un punto (2,4 s), y mira unas veces a cámara
       // («como si se lo dijera a quien lo ve») y otras a la pizarra: al señalar, al cambiar de lámina y en un tramo de
       // cada 8 s. Brazo de Open Peeps (PointingFingerWB), ver tools/narradora-senala.cjs
-      const senala = horario.some(h => h.t <= t && t < h.t + 2.4);
+      // 22-dic: el índice señala por debajo de las tarjetas de la lámina; si no queda hueco, no señala (tapaba texto)
+      if (cabeMano === null) { const L0 = raiz.getBoundingClientRect(), ex = L0.width / 1920, ey = L0.height / 1080;
+        const bajo = Math.max(0, ...[...piz.querySelectorAll('.tarjeta, .punto, .cabecera, .cierre, .baja, .vuelta')].map(e => e.getBoundingClientRect()).filter(r => r.width && (r.left - L0.left) / ex < 1040).map(r => (r.bottom - L0.top) / ey));
+        cabeMano = bajo <= 745; angulo = 32; if (!cabeMano && bajo <= 800) { cabeMano = true; angulo = 41; } }   // más abajo si las tarjetas son altas
+      const senala = cabeMano && horario.some(h => h.t <= t && t < h.t + 2.4);
       const g = senala ? 'senala' : gestos.some(([a, b]) => t >= a && t < b) ? 'explica' : 'reposo';
       if (g !== this._g) {
-        // 21-dic (persona: «el efecto raro al levantar el brazo… que se vea más orgánico»): el brazo sube girando desde el
-        // hombro (de 17° a 12°, 0,26 s) y baja igual (0,18 s) antes de volver a la pose de reposo, en vez de aparecer de golpe
+        // 21-dic (persona: «el efecto raro al levantar el brazo… que se vea más orgánico»): el antebrazo sube
+        // girando desde el codo (0,52 s) y baja igual (0,42 s) antes de volver a la pose de reposo, en vez de aparecer de golpe
         const antes = this._g; this._g = g;
-        if (g === 'senala') { Pj.gesto(g, 600); giraBrazo(GIRO_MAX, REPOSO_BRAZO, 260); }
-        else if (antes === 'senala' && brazo?.length && !reducir()) giraBrazo(REPOSO_BRAZO, GIRO_MAX, 180, () => { if (this._g === g) Pj.gesto(g, 600); });
+        if (g === 'senala') { Pj.gesto(g, 600); giraBrazo(GIRO_MAX, angulo, 520); }
+        else if (antes === 'senala' && brazo?.length && !reducir()) giraBrazo(angulo, GIRO_MAX, 420, () => { if (this._g === g) Pj.gesto(g, 600); });
         else Pj.gesto(g, 600);
       }
       const t0 = laminas[L] ? ini[laminas[L].cue] - .2 : -99;
       const aPizarra = senala || (t - t0 >= 0 && t - t0 < 1.6) || (t % 8 >= 5.5);
       if (aPizarra !== this._m) { this._m = aPizarra; aPizarra ? Pj.mira(6, -2, 300) : Pj.mira(-6, 0, 300); }
+      raiz.dataset.mano = cabeMano ? angulo : 'no';
       Pj.labios(palabras, reproduciendo ? t : -99);
     },
     sinCue() { return ''; },

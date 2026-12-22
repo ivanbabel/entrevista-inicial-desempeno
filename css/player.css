@@ -18,7 +18,7 @@ body[data-pantalla="player"] .cabecera { display: none; }
 
 /* Subtítulos superpuestos sobre la parte baja de la escena (opción A) */
 .subtitulos { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: max-content; max-width: 94%; z-index: 6; pointer-events: none;
-  background: rgba(24, 22, 20, .78); color: #fff; border-radius: 8px; padding: .35em .9em; text-align: center; font-size: 1.15rem; line-height: 1.35; white-space: pre-line; }
+  background: rgba(24, 22, 20, .9); color: #fff; border-radius: 8px; padding: .35em .9em; text-align: center; font-size: 1.15rem; line-height: 1.35; white-space: pre-line; }
 .subtitulos:empty { display: none; }
 .subtitulos[data-tam="s"] { font-size: 1rem; }
 .subtitulos[data-tam="l"] { font-size: 1.45rem; }
