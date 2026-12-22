@@ -3,6 +3,9 @@
 // Lo que no se indica usa lo de por defecto (plano de los dos; Guadalupe «explica» en frases largas; Gonzaga quieto
 // o «palmas» en las largas; el que escucha mira y asiente).
 
+// 22-dic, tarde (persona: «Gonzaga podría hacer más gestos además de los brazos levantados»): «una» (una mano abierta: propone,
+// cuenta, enumera), «pecho» (mano en el pecho: habla de sí mismo, agradece, se sincera), «palmas» (las dos: duda, pregunta,
+// se sorprende) y «cruzados» (desconfía, se lo piensa).
 // 21-dic, noche (persona: «horrible… cómo le va a salir la mano de ahí, eso se quita»): fuera «senala» (esas frases van con «palmas») y, después, «pensar» (sus frases, en «reposo»).
 // 21-dic, noche: gestos de Gonzaga según lo que dice: «senala» (índice arriba: propone, cuenta, afirma) y «pensar»
 // (índice en la barbilla: duda o razona en voz alta); «palmas» queda para explicar y preguntar, «cruzados» para la desconfianza
@@ -26,11 +29,11 @@ export const DIRECCION = {
   e2a: ({ cue, X, tarjeta }) => ({
     cues: {
       'e2-01': { cam: 'g', emocion: { cejas: 'arriba', boca: 'sonrisa' } },
-      'e2-02': { gesto: 'palmas' },
-      'e2-04': { cam: 'x', gesto: 'palmas' },
+      'e2-02': { gesto: 'pecho' },
+      'e2-04': { cam: 'x', gesto: 'una' },
       'e2-06': { cam: 'g', emocion: { boca: 'sonrisa' } },
       'e2-08': { cam: 'g', emocion: { cejas: 'fruncidas' } },
-      'e2-09': { cam: 'x', gesto: 'palmas', emocion: { boca: 'sonrisa' } },
+      'e2-09': { cam: 'x', gesto: 'una', emocion: { boca: 'sonrisa' } },
     },
     extra: [
       [cue('e2-04').ini + .3, () => tarjeta(OBJ1)],   // C-09
@@ -39,21 +42,21 @@ export const DIRECCION = {
   e2b: ({ cue, G, X, tarjeta, marca }) => ({
     cues: {
       'e2-10': { cam: 'g', emocion: { cejas: 'arriba' } },
-      'e2-12': { cam: 'x', gesto: 'palmas', emocion: { cejas: 'arriba' } },
+      'e2-12': { cam: 'x', gesto: 'pecho', emocion: { cejas: 'arriba' } },
       'e2-14': { gesto: 'explica' },
-      'e2-15': { cam: 'gp', gesto: 'papel', golpes: false, emocion: { cejas: 'fruncidas' } },   // (marca el documento)
-      'e2-16': { cam: 'x', gesto: 'palmas', emocion: { boca: 'risa', cejas: 'arriba' } },
-      'e2-17': { gesto: 'palmas' },
+      'e2-15': { cam: 'gp', gesto: 'papel', suelta: .75, golpes: false, emocion: { cejas: 'fruncidas' } },   // (marca el documento)
+      'e2-16': { cam: 'x', gesto: 'una', emocion: { boca: 'risa', cejas: 'arriba' } },
+      'e2-17': { gesto: 'una' },
       'e2-18': { emocion: { boca: 'sonrisa' } },
     },
     extra: [
       [0, () => tarjeta(OBJ1)],
       [cue('e2-14').ini, () => tarjeta(null)],
-      [cue('e2-15').ini + 1.0, () => { G.expresion({ cejas: 'arriba' }); marca(800); }],   // entre «Este…» y «te lo compro»
+      [cue('e2-15').ini + .6, () => { G.expresion({ cejas: 'arriba' }); marca(250); }],   // entre «Este…» y «te lo compro»
     ]
   }),
   e3a: ({ cue, tarjeta }) => ({
-    cues: { 'e3-01': { gesto: null }, 'e3-02': { cam: 'x', gesto: 'palmas', emocion: { cejas: 'arriba', boca: 'sonrisa' } } },
+    cues: { 'e3-01': { gesto: null }, 'e3-02': { cam: 'x', gesto: 'una', emocion: { cejas: 'arriba', boca: 'sonrisa' } } },
     extra: [[cue('e3-02').ini + .3, () => tarjeta(OBJ2)]]   // C-10
   }),
   e3b: ({ cue, G, X, tarjeta }) => ({
@@ -69,10 +72,10 @@ export const DIRECCION = {
       'e3-14': { cam: 'x', gesto: 'cruzados', golpes: false, emocion: { cejas: 'tristes' }, mira: [0, 2.5] },   // (Mira su papel)
       'e3-15': { cam: 'g', emocion: { boca: 'sonrisa', cejas: 'neutra' } },
       'e3-18': { gesto: 'explica' },
-      'e3-20': { cam: 'x', gesto: 'reposo', emocion: { cejas: 'arriba' } },
-      'e3-30': { cam: 'x', emocion: { boca: 'sonrisa' } },
+      'e3-20': { cam: 'x', gesto: 'pecho', emocion: { cejas: 'arriba' } },
+      'e3-30': { cam: 'x', gesto: 'pecho', golpes: false, emocion: { boca: 'sonrisa' } },
       'e3-31': { cam: 'g', emocion: { boca: 'sonrisa', cejas: 'arriba' } },
-      'e3-32': { cam: 'x', gesto: 'palmas', emocion: { boca: 'risa' } },
+      'e3-32': { cam: 'x', gesto: 'una', emocion: { boca: 'risa' } },
     },
     extra: [
       [0, () => { tarjeta(OBJ2); G.gesto('papel', 10); G.mira(0, 2.5); G.expresion({ cejas: 'fruncidas' }); G.gira(-3, 10); }],
@@ -93,10 +96,10 @@ export const DIRECCION = {
       'e4-10': { gesto: 'explica' },
       'e4-12': { cam: 'x', gesto: 'cruzados', golpes: false, emocion: { cejas: 'fruncidas' } },   // (Con cierta desconfianza)
       'e4-13': { cam: 'g', emocion: { boca: 'sonrisa', cejas: 'arriba' } },
-      'e4-17': { cam: 'x', gesto: 'palmas', emocion: { cejas: 'neutra', boca: 'sonrisa' } },
-      'e4-18': { gesto: 'palmas' },
+      'e4-17': { cam: 'x', gesto: 'una', emocion: { cejas: 'neutra', boca: 'sonrisa' } },
+      'e4-18': { gesto: 'una' },
       'e4-20': { gesto: 'palmas' },
-      'e4-24': { cam: 'x', gesto: 'palmas', emocion: { boca: 'sonrisa' } },
+      'e4-24': { cam: 'x', gesto: 'pecho', emocion: { boca: 'sonrisa' } },
       'e4-25': { gesto: 'palmas', emocion: { boca: 'risa' } },
     },
     extra: [
@@ -115,19 +118,22 @@ export const DIRECCION = {
       'e5-05': { cam: 'g', gesto: null, emocion: { cejas: 'arriba' } },
       'e5-06': { emocion: { cejas: 'tristes' } },
       'e5-07': { emocion: { cejas: 'arriba' } },
-      'e5-09': { gesto: 'palmas' },
+      'e5-09': { gesto: 'una' },
       'e5-11': { cam: 'x', gesto: 'palmas' },
       'e5-12': { gesto: null, emocion: { cejas: 'arriba' } },
       'e5-13': { cam: 'x', gesto: 'palmas', emocion: { cejas: 'tristes' } },
       'e5-14': { emocion: { boca: 'sonrisa' } },
-      'e5-16': { gesto: 'palmas' },
+      'e5-15': { gesto: 'pecho' },
+      'e5-24': { gesto: 'pecho' },
+      'e5-27': { gesto: 'reposo' },
+      'e5-16': { gesto: 'una' },
       'e5-17': { gesto: 'palmas', emocion: { cejas: 'tristes' } },
       'e5-19': { cam: 'x', gesto: 'reposo', emocion: { cejas: 'tristes' } },
-      'e5-20': { gesto: 'palmas' },
+      'e5-20': { gesto: 'pecho' },
       'e5-21': { cam: 'g', gesto: null, emocion: { cejas: 'neutra' } },
-      'e5-28': { gesto: 'palmas' },
+      'e5-28': { gesto: 'una' },
       'e5-29': { cam: 'g', emocion: { boca: 'sonrisa', cejas: 'arriba' } },   // (Asiente)
-      'e5-36': { cam: 'x', gesto: null, emocion: { boca: 'sonrisa' } },
+      'e5-36': { cam: 'x', gesto: 'pecho', golpes: false, emocion: { boca: 'sonrisa' } },
       'e5-37': { gesto: 'palmas', emocion: { cejas: 'arriba' } },
     },
     extra: [
@@ -145,17 +151,17 @@ export const DIRECCION = {
   e6: ({ cue, G, X, seda }) => ({
     cues: {
       'e6-01': { cam: 'pc', gesto: null },
-      'e6-05': { cam: 'x', gesto: 'palmas', emocion: { boca: 'sonrisa' } },
+      'e6-05': { cam: 'x', gesto: 'pecho', emocion: { boca: 'sonrisa' } },
       'e6-07': { cam: 'x', gesto: 'palmas', emocion: { cejas: 'tristes', boca: 'sonrisa' } },
       'e6-08': { cam: 'g', gesto: null, emocion: { boca: 'sonrisa', cejas: 'arriba' } },
       'e6-09': { cam: 'x', emocion: { boca: 'sonrisa' } },
       'e6-12': { cam: 'x', emocion: { boca: 'sonrisa' } },
-      'e6-17': { cam: 'x', gesto: 'palmas', emocion: { boca: 'sonrisa' } },
+      'e6-17': { cam: 'x', gesto: 'pecho', emocion: { boca: 'sonrisa' } },
       'e6-18': { cam: 'g', gesto: null, emocion: { boca: 'sonrisa' } },
-      'e6-19': { gesto: 'palmas', emocion: { boca: 'sonrisa' } },
+      'e6-19': { gesto: 'una', emocion: { boca: 'sonrisa' } },
       'e6-21': { cam: 'g', emocion: { boca: 'sonrisa' } },
-      'e6-25': { cam: 'x', gesto: 'palmas', emocion: { boca: 'sonrisa' } },
-      'e6-26': { gesto: 'palmas' },
+      'e6-25': { cam: 'x', gesto: 'una', emocion: { boca: 'sonrisa' } },
+      'e6-26': { gesto: 'pecho' },
       'e6-27': { cam: 'g', emocion: { boca: 'sonrisa' } },
       'e6-28': { cam: 'x', gesto: null, emocion: { boca: 'sonrisa' } },
     },

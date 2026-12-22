@@ -44,7 +44,7 @@ export function planos(svg) {
 export function crearEscena() {
   let raiz, svg, G, X, XP, seda, rotulo, tarjetaEl, CAM, seg, partes, sonidoOn, ultimo = null, camAnim = 0, camNombre = '';
   let porParte = [];   // [{ acciones: [[t, fn, hecho]], palG, palX, palXP, emo, sinCue }]
-  let reproduciendoAntes = false, rehaciendo = false;
+  let reproduciendoAntes = false, rehaciendo = false, colaFin = [];
 
   const pon = (v) => svg.setAttribute('viewBox', v.map(n => n.toFixed(1)).join(' '));
   const camara = (n, { corte = true, dur = 1200 } = {}) => {
@@ -94,7 +94,7 @@ export function crearEscena() {
     for (const c of P.cues) {
       const quien = c.voz === 'Guadalupe' ? 'g' : 'x', Pp = quien === 'g' ? G : X, O = quien === 'g' ? X : G, d = (c.fin - c.ini) * 1000;
       const o = D.cues[c.id] || {};
-      const porDefecto = quien === 'g' ? (d > 2600 ? 'explica' : null) : (d > 4200 ? 'palmas' : null);
+      const porDefecto = quien === 'g' ? (d > 2600 ? 'explica' : null) : (d > 4200 ? 'una' : null);
       const gesto = 'gesto' in o ? o.gesto : porDefecto, golpes = o.golpes ?? true;
       A.push([c.ini, () => {
         camara(o.cam || 'dos');
@@ -103,7 +103,9 @@ export function crearEscena() {
         if (o.mira) Pp.mira(...o.mira); else Pp.mira(quien === 'g' ? -1.5 : 1.5, 0);
         O.mira(quien === 'g' ? -1.5 : 1.5, 0); if (d > 1500 && !rehaciendo) O.asiente(.7, d * .45);
       }]);
-      if (gesto) pend.push([c.fin + .35, () => { const sig = P.cues[P.cues.indexOf(c) + 1]; if (!sig || sig.voz !== c.voz || !(D.cues[sig.id]?.gesto ?? true)) Pp.gesto('reposo', 520); }]);
+      // última frase: los brazos bajan justo con el corte al plano de los dos (un solo cambio, no dos seguidos)
+      if (gesto && c === P.cues[P.cues.length - 1]) pend.push([c.fin + .5, () => Pp.gesto('reposo', 10)]);
+      else if (gesto) pend.push([c.fin + (o.suelta ?? .35), () => { const sig = P.cues[P.cues.indexOf(c) + 1]; if (!sig || sig.voz !== c.voz || !(D.cues[sig.id]?.gesto ?? true)) Pp.gesto('reposo', 520); }]);
     }
     const fin = P.cues[P.cues.length - 1].fin;
     A.push([fin + .5, () => camara('dos')]);
@@ -127,6 +129,7 @@ export function crearEscena() {
   const lanzar = (i, t) => { for (const a of porParte[i].acciones) if (a[0] <= t && !a.hecho) { a.hecho = true; try { a[1](); } catch (e) { console.error('[escena]', e); } } };
   // Reconstruye el estado en (i, t): restablece y lanza en silencio todo lo anterior
   const rehacer = (i, t) => {
+    colaFin.forEach(clearTimeout); colaFin = [];
     rehaciendo = true;
     porParte.forEach(p => p.acciones.forEach(a => { a.hecho = false; }));
     restablecer();
@@ -145,7 +148,7 @@ export function crearEscena() {
       svg = await ponerDibujo(raiz);
       rotulo = raiz.querySelector('.v3-rotulo'); tarjetaEl = raiz.querySelector('.v3-objetivo');
       seda = new SedaVista(raiz);
-      const op = { reducir };
+      const op = { reducir, inmediato: () => rehaciendo };
       G = personaje(svg, 'g', op); X = personaje(svg, 'x', op);
       XP = svg.querySelector('#gonzaga-pie') ? personaje(svg, 'xp', op) : null;
       CAM = planos(svg);
@@ -192,9 +195,14 @@ export function crearEscena() {
     // Texto del subtítulo cuando no habla nadie (p. ej. «[Ambos se ríen]»)
     sinCue(i, t) { const s = porParte[i]?.sinCue; return s && t >= s.t ? s.texto : ''; },
     // Al terminar el capítulo, la escena queda en su último estado
-    terminar() { const i = porParte.length - 1; if (i >= 0) { lanzar(i, Infinity); ultimo = null; } },
+    // 22-dic: lo que quedaba por hacer sale a su ritmo (antes, todo de golpe y con la escena reconstruida a la vez)
+    terminar() {
+      const i = porParte.length - 1; if (i < 0 || !ultimo) return;
+      const t0 = ultimo.t;
+      for (const a of porParte[i].acciones) if (!a.hecho) colaFin.push(setTimeout(() => { if (!a.hecho) { a.hecho = true; try { a[1](); } catch (e) { console.error('[escena]', e); } } }, Math.max(0, a[0] - t0) * 1000));
+    },
     desmontar() {
-      cancelAnimationFrame(camAnim);
+      colaFin.forEach(clearTimeout); cancelAnimationFrame(camAnim);
       for (const P of [G, X, XP]) P?.apaga();
       seda?.destruir(); raiz?.remove(); porParte = [];
     }

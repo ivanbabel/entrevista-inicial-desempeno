@@ -165,8 +165,14 @@ export function personaje(svg, X, opciones = {}) {
     ultimoC = nuevo; viejos.forEach(v => v.style.display = 'none');
   };
   const raiz = (n) => n.replace(/-(1|b)$/, '');
-  const vaA = (n, retraso = 0) => {
+  // 22-dic (persona: «movimiento errático» al final de los capítulos): cada gesto nuevo cancela los pasos pendientes del
+  // anterior; al reconstruir la escena (opciones.inmediato) se pone la postura final sin pasos intermedios. Antes, los
+  // temporizadores de TODOS los gestos anteriores saltaban juntos y se veían pasar las poses en ráfaga
+  let pasosT = [];
+  const vaA = (n, retraso = 0, yaMismo = false) => {
     if (!CUERPO) return;
+    pasosT.forEach(clearTimeout); pasosT = [];
+    if (yaMismo || opciones.inmediato?.()) { muestraC(n); actual = n; return; }
     const ir = () => {
       const desde = raiz(actual);
       if (desde === n) { muestraC(n); actual = n; return; }
@@ -176,13 +182,13 @@ export function personaje(svg, X, opciones = {}) {
       if (n !== 'reposo' && hay(`${n}-1`)) pasos.push(`${n}-1`);
       pasos.push(n);
       if (reducir()) { muestraC(n); actual = n; return; }
-      pasos.forEach((ps, k) => timersG.push(setTimeout(() => { muestraC(ps); actual = ps; }, k * 110)));
+      pasos.forEach((ps, k) => pasosT.push(setTimeout(() => { muestraC(ps); actual = ps; }, k * 110)));
     };
-    if (retraso) timersG.push(setTimeout(ir, retraso)); else ir();
+    if (retraso) pasosT.push(setTimeout(ir, retraso)); else ir();
   };
   const GESTOS = opciones.gestos || {};   // { nombre: { izq: [[h,c,m], 'forma'], der: [...] } }
   const gesto = (nombre, dur, retraso) => {
-    if (CUERPO) { golpeId++; vaA(nombre, retraso); return; }
+    if (CUERPO) { golpeId++; vaA(nombre, retraso, dur <= 10); return; }   // dur 10 = al instante (con un corte de plano)
     const g = GESTOS[nombre]; if (!g) return;
     for (const [sel, ver] of Object.entries(g.mostrar || {})) { const el = svg.querySelector(sel); if (el) timersG.push(setTimeout(() => { el.style.display = ver ? '' : 'none'; }, ver ? (dur || 520) * .35 : 0)); }
     for (const lado of ['L', 'R']) if (g[lado]) postura(lado, g[lado][0], g[lado][1], dur, retraso);
@@ -191,11 +197,11 @@ export function personaje(svg, X, opciones = {}) {
   const golpes = (dur, lado = opciones.dominante || 'R', gestoBase = 'explica') => {
     if (CUERPO) {   // golpes de énfasis: alterna la pose y su variante -b siguiendo el ritmo de la frase
       if (reducir() || !hay(`${gestoBase}-b`)) return;
-      let t = 700; const yo = ++golpeId;   // un énfasis nuevo cancela el anterior
+      let t = 900; const yo = ++golpeId;   // un énfasis nuevo cancela el anterior
       while (t < dur - 500) {
         const tt = t; timersG.push(setTimeout(() => { if (yo === golpeId && raiz(actual) === gestoBase) { muestraC(`${gestoBase}-b`); actual = `${gestoBase}-b`; } }, tt));
-        timersG.push(setTimeout(() => { if (yo === golpeId && raiz(actual) === gestoBase) { muestraC(gestoBase); actual = gestoBase; } }, tt + 260 + Math.random() * 200));
-        t += 900 + Math.random() * 700;
+        timersG.push(setTimeout(() => { if (yo === golpeId && raiz(actual) === gestoBase) { muestraC(gestoBase); actual = gestoBase; } }, tt + 520 + Math.random() * 380));
+        t += 2000 + Math.random() * 1100;   // 22-dic: más pausado (parecía un tic)
       }
       return;
     }
@@ -246,5 +252,5 @@ export function personaje(svg, X, opciones = {}) {
   parpados('ninguno'); boca('cerrada'); cejas('neutra');
   parpadeoT = setTimeout(parpadea, 1200 + Math.random() * 2500);   // primer parpadeo desfasado: nunca los dos a la vez al empezar
   respira();
-  return { labios, dice, asiente, gira, mira, expresion, para, boca, cejas, parpados, pose, marca, postura, gesto, golpes, forma, apaga: () => { para(); clearTimeout(parpadeoT); timers2.forEach(clearTimeout); } };
+  return { labios, dice, asiente, gira, mira, expresion, para, boca, cejas, parpados, pose, marca, postura, gesto, golpes, forma, apaga: () => { para(); [...pasosT, ...timersG].forEach(clearTimeout); golpeId++; clearTimeout(parpadeoT); timers2.forEach(clearTimeout); } };
 }

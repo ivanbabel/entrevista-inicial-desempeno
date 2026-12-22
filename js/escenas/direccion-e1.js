@@ -25,7 +25,10 @@ export function direccionE1({ svg, cues, G, X, XP, seda, camara, golpe, rotulo, 
   const tras = (t, f) => pendientes.push([t, f]);
   const habla = (id, quien, { gesto = 'explica', golpes = true, emocion, cam } = {}) => {
     const c = cue(id), P = quien === 'g' ? G : X, O = quien === 'g' ? X : G, d = (c.fin - c.ini) * 1000;
-    tras(c.fin + .35, () => P.gesto('reposo', 520));
+    // 22-dic: si sigue hablando la misma persona no baja los brazos entre frase y frase (se veía un tic)
+    const sig = cues[cues.indexOf(c) + 1];
+    if (!sig) tras(c.fin + .3, () => P.gesto('reposo', 10));   // con el corte final al plano de los dos
+    else if (sig.voz !== c.voz || sig.ini - c.fin > 1.5) tras(c.fin + .35, () => P.gesto('reposo', 520));
     return [c.ini, () => {
       camara(cam || 'dos');
       if (gesto) { P.gesto(gesto, 520, 120); if (golpes && !rehaciendo()) P.golpes(d - 400, quien === 'g' ? 'L' : 'R', gesto); }
@@ -53,8 +56,8 @@ export function direccionE1({ svg, cues, G, X, XP, seda, camara, golpe, rotulo, 
     [cue('e1-02').ini + 1.0, () => G.mira(1.5, 0)],
     [cue('e1-02').ini + 1.4, () => { if (pie) { funde(pie, false, 700); funde(sentado, true, 700); } if (puertaA) funde(puertaA, false, 700); X.expresion({ boca: 'sonrisa' }); }],
     [cue('e1-02').fin + .1, () => camara('dos', { corte: false, dur: 1400 })],
-    habla('e1-03', 'x', { gesto: 'palmas', golpes: false, emocion: { boca: 'sonrisa' } }),
-    habla('e1-04', 'x', { gesto: 'palmas', cam: 'x', emocion: { cejas: 'arriba' } }),
+    habla('e1-03', 'x', { gesto: 'una', golpes: false, emocion: { boca: 'sonrisa' } }),
+    habla('e1-04', 'x', { gesto: 'pecho', cam: 'x', emocion: { cejas: 'arriba' } }),
     [cue('e1-04').fin, () => X.expresion({ boca: 'sonrisa', cejas: 'neutra' })],
     habla('e1-05', 'g', { emocion: { cejas: 'arriba' } }),
     habla('e1-06', 'g', { cam: 'pc', golpes: false }),
@@ -72,7 +75,7 @@ export function direccionE1({ svg, cues, G, X, XP, seda, camara, golpe, rotulo, 
     habla('e1-12', 'g', { cam: 'g', emocion: { cejas: 'neutra' } }),
     [cue('e1-12').ini + .4, () => X.expresion({ cejas: 'neutra' })],
     habla('e1-13', 'g', {}),
-    habla('e1-14', 'x', { gesto: 'palmas', cam: 'x', emocion: { cejas: 'arriba' } }),
+    habla('e1-14', 'x', { gesto: 'una', cam: 'x', emocion: { cejas: 'arriba' } }),
     [cue('e1-14').fin + .3, () => { camara('dos'); X.expresion({ boca: 'risa', cejas: 'neutra' }); G.expresion({ boca: 'sonrisa' }); }],
   ];
   // Expresión de la boca en reposo de cada uno: sonrisa tras sus frases sonrientes

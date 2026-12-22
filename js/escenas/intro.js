@@ -37,7 +37,9 @@ function maquetar(Lm) {
       `<div>${it.d?.[2] === 'antes' ? `<p class="txt"><span class="d">${cap(it.d[1])}</span> <span class="t">${it.t}</span></p>`   /* 21-dic: una sola frase, seguida */ : `<span class="t">${cap(it.t)}</span>${it.d ? `<span class="d">${cap(it.d[1])}</span>` : ''}`}</div>${ico(it.icono)}</div></div>`)).join('')}</div>`,
     anillo: (g) => {
       const punto = (it, i) => marca(it.cue, `<div class="punto oculto">${ico(it.icono)}<div><span class="nn">0${i + 1}</span> <span class="t">${cap(it.t)}</span>${it.d ? `<br><span class="d">${cap(it.d[1])}</span>` : ''}</div></div>`);
-      const m = Math.ceil(g.items.length / 2);
+      // 22-dic (persona: «por un lato lo veo apretado y por otro aire»): los puntos se reparten por cantidad de texto
+      const largo = g.items.map(it => 30 + it.t.length + (it.d ? it.d[1].length + 12 : 0)), total = largo.reduce((a, b) => a + b, 0);
+      let m = 1, mejor = Infinity; for (let k = 1, izq = 0; k < largo.length; k++) { izq += largo[k - 1]; const dif = Math.abs(total - 2 * izq); if (dif < mejor) { mejor = dif; m = k; } }
       return `<div class="anillo"><div class="lado izq">${g.items.slice(0, m).map(punto).join('')}</div>` +
         marca(g.centro.cue, `<div class="aro oculto"><div>${ico(g.centro.icono)}<span>${cap(g.centro.t)}</span></div></div>`) +
         `<div class="lado der">${g.items.slice(m).map((it, i) => punto(it, i + m)).join('')}</div></div>`;
@@ -79,7 +81,7 @@ export function crearIntro() {
   // tools/narradora-senala.cjs v5
   const REPOSO_BRAZO = 32, GIRO_MAX = 118, CODO = '738 922';   // brazo: el dibujo y las copias del color (sombras)
   const giraBrazo = (desde, hasta, ms, fin) => {
-    const pon = (a) => brazo?.forEach(b => b.setAttribute('transform', `rotate(${a.toFixed(2)} ${CODO})`));
+    const pon = (a) => brazo?.forEach(b => { b.setAttribute('transform', `rotate(${a.toFixed(2)} ${CODO})`); const c = b.querySelector('[data-codo]'); if (c) c.style.opacity = Math.max(0, Math.min(1, (80 - a) / 25)).toFixed(2); });
     if (!brazo?.length || reducir()) { pon(hasta); fin?.(); return; }
     const yo = ++giroId, t0 = performance.now();
     const paso = (ahora) => {
